@@ -1,4 +1,4 @@
-{ config, pkgs, user, ... }:
+{ config, pkgs, pkgs-unstable, user, ... }:
 
 let
   dotfiles = "${config.home.homeDirectory}/.dotfiles";
@@ -19,6 +19,11 @@ in
     neovim
     # the font everything renders in
     nerd-fonts.hack
+  ] ++ [
+    # pulled from nixpkgs-unstable, not the stable pin above: iterates too
+    # fast (near-daily releases) for the stable channel to track. rebuild.sh
+    # re-resolves this input every run, so it updates on its own.
+    pkgs-unstable.pi-coding-agent
   ];
   fonts.fontconfig.enable = true;
   home.sessionVariables.EDITOR = "nvim";

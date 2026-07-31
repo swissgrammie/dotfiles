@@ -12,17 +12,30 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+
+    # Tracks nixpkgs-unstable, not the stable nixpkgs input above. Used only
+    # for packages (like pi-coding-agent) that iterate too fast for the
+    # stable channel's update cadence to keep up with. rebuild.sh re-resolves
+    # this one input on every run, so it drifts forward daily on its own
+    # while everything else stays pinned to flake.lock as usual.
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   };
 
-  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs }:
+  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs, nixpkgs-unstable }:
     let
       # The one username line to change if this isn't your machine.
       # bootstrap.sh offers to rewrite this for you if your macOS username differs.
       user = "graham";
+      # Keep in sync with nixpkgs.hostPlatform in configuration.nix.
+      system = "aarch64-darwin"; # use x86_64-darwin for Intel CPU
+      pkgs-unstable = import nixpkgs-unstable {
+        inherit system;
+        config.allowUnfree = true;
+      };
     in
     {
       darwinConfigurations."mac" = nix-darwin.lib.darwinSystem {
-        specialArgs = { inherit user; };
+        specialArgs = { inherit user pkgs-unstable; };
         modules = [
           ./configuration.nix
           nix-homebrew.darwinModules.nix-homebrew
@@ -30,7 +43,7 @@
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
-            home-manager.extraSpecialArgs = { inherit user; };
+            home-manager.extraSpecialArgs = { inherit user pkgs-unstable; };
             home-manager.users.${user} = import ./home.nix;
           }
         ];
