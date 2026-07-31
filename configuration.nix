@@ -12,6 +12,7 @@
     home = "/Users/${user}";
   };
   system.stateVersion = 6;
+  services.tailscale.enable = true;
   system.defaults = {
     NSGlobalDomain = {
       AppleInterfaceStyle = "Dark";
@@ -34,12 +35,30 @@
     onActivation.cleanup = "zap";  # remove anything not listed here
     onActivation.autoUpdate = true;
     onActivation.extraFlags = [ "--force" ];
+    taps = [
+      "nikitabobko/tap"
+      "felixkratz/formulae"
+    ];
     brews = [
       "herdr"
+      "felixkratz/formulae/sketchybar"
     ];
     casks = [
       "wezterm"
       "claude-code"
+      "nikitabobko/tap/aerospace"
     ];
+  };
+
+  # sketchybar is a CLI daemon (not a login item like aerospace), so it needs
+  # its own launchd agent to start at login and stay running.
+  launchd.user.agents.sketchybar = {
+    serviceConfig = {
+      ProgramArguments = [ "/opt/homebrew/bin/sketchybar" ];
+      RunAtLoad = true;
+      KeepAlive = true;
+      StandardOutPath = "/tmp/sketchybar.out.log";
+      StandardErrorPath = "/tmp/sketchybar.err.log";
+    };
   };
 }

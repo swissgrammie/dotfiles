@@ -1,9 +1,9 @@
 # dotfiles
 
-Watch the walkthrough: https://youtu.be/5N-okeDdIuI
-
 My personal Mac setup, managed with nix-darwin and home-manager.
 One repo, one command, and a fresh Mac ends up configured the same way every time.
+
+Based on [kunchenguid/dotfiles](https://github.com/kunchenguid/dotfiles) - full credit to Kun for the original nix-darwin/home-manager structure and the [walkthrough video](https://youtu.be/5N-okeDdIuI). I forked it and made it my own, including adding AeroSpace (tiling window manager) and sketchybar (status bar).
 
 ## Contributing / Using This Repo
 
@@ -21,6 +21,7 @@ Running the switch builds:
 - Shell (zsh, aliases, starship prompt)
 - Editor (Neovim config with the rose-pine moon theme)
 - Terminal (WezTerm config with the rose-pine moon theme)
+- Window management (AeroSpace tiling window manager + sketchybar status bar)
 - Agent configs (Claude, Codex, opencode all share one AGENTS.md)
 
 ## Prerequisites
@@ -34,7 +35,7 @@ Running the switch builds:
 On a brand new Mac, from a bare clone of this repo:
 
 ```sh
-git clone https://github.com/kunchenguid/dotfiles.git
+git clone https://github.com/swissgrammie/dotfiles.git
 cd dotfiles
 ```
 
@@ -84,7 +85,7 @@ No separate build-and-copy step.
 This repo is mine.
 If you clone it, review these before you run `bootstrap.sh`:
 
-- **Username**: run `./bootstrap.sh` (it detects your macOS username and offers to set it) OR change the single `user = "kunchen"` line in `flake.nix`.
+- **Username**: run `./bootstrap.sh` (it detects your macOS username and offers to set it) OR change the single `user = "graham"` line in `flake.nix`.
   Everything else (`configuration.nix`, `home.nix`, home directory paths) is threaded from that one variable.
 - **Host label** `"mac"`, in three places: `flake.nix` (the `darwinConfigurations."mac"` name), `rebuild.sh:5` (the `#mac` at the end of the flake reference), and `bootstrap.sh`'s first-switch command (also `#mac`).
   All three have to match.
@@ -128,7 +129,7 @@ If you don't use it, just remove it from `brews` in your copy.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.
-- `home/` - the actual config files that get symlinked into place (Neovim, WezTerm, herdr, Claude settings, the shared `AGENTS.md`).
+- `home/` - the actual config files that get symlinked into place (Neovim, WezTerm, herdr, AeroSpace, sketchybar, Claude settings, the shared `AGENTS.md`).
 
 ## How the symlinks work
 
