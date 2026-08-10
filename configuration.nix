@@ -36,7 +36,6 @@
     onActivation.autoUpdate = true;
     onActivation.extraFlags = [ "--force" ];
     taps = [
-      "nikitabobko/tap"
       "felixkratz/formulae"
     ];
     brews = [
@@ -46,7 +45,6 @@
     casks = [
       "wezterm"
       "claude-code"
-      "nikitabobko/tap/aerospace"
     ];
   };
 

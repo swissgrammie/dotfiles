@@ -66,8 +66,6 @@ in
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/nvim";
   home.file.".config/herdr".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/herdr";
-  home.file.".config/aerospace".source =
-    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/aerospace";
   home.file.".config/sketchybar".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/sketchybar";
   home.file.".claude/settings.json".source =

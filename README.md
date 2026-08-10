@@ -3,7 +3,7 @@
 My personal Mac setup, managed with nix-darwin and home-manager.
 One repo, one command, and a fresh Mac ends up configured the same way every time.
 
-Based on [kunchenguid/dotfiles](https://github.com/kunchenguid/dotfiles) - full credit to Kun for the original nix-darwin/home-manager structure and the [walkthrough video](https://youtu.be/5N-okeDdIuI). I forked it and made it my own, including adding AeroSpace (tiling window manager) and sketchybar (status bar).
+Based on [kunchenguid/dotfiles](https://github.com/kunchenguid/dotfiles) - full credit to Kun for the original nix-darwin/home-manager structure and the [walkthrough video](https://youtu.be/5N-okeDdIuI). I forked it and made it my own, including adding sketchybar (status bar).
 
 ## Contributing / Using This Repo
 
@@ -21,7 +21,7 @@ Running the switch builds:
 - Shell (zsh, aliases, starship prompt)
 - Editor (Neovim config with the rose-pine moon theme)
 - Terminal (WezTerm config with the rose-pine moon theme)
-- Window management (AeroSpace tiling window manager + sketchybar status bar)
+- Status bar (sketchybar)
 - Agent configs (Claude, Codex, opencode all share one AGENTS.md)
 
 ## Prerequisites
@@ -129,7 +129,7 @@ If you don't use it, just remove it from `brews` in your copy.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.
-- `home/` - the actual config files that get symlinked into place (Neovim, WezTerm, herdr, AeroSpace, sketchybar, Claude settings, the shared `AGENTS.md`).
+- `home/` - the actual config files that get symlinked into place (Neovim, WezTerm, herdr, sketchybar, Claude settings, the shared `AGENTS.md`).
 
 ## How the symlinks work
 
