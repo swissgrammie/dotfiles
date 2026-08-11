@@ -19,9 +19,13 @@
     # this one input on every run, so it drifts forward daily on its own
     # while everything else stays pinned to flake.lock as usual.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+    # Personal forks / tools
+    jjhouse.url = "github:swissgrammie/jjhouse/main";
+    firstmate.url = "github:swissgrammie/firstmate/fm/add-flake-nix";
   };
 
-  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs, nixpkgs-unstable }:
+  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs, nixpkgs-unstable, jjhouse, firstmate }:
     let
       # The one username line to change if this isn't your machine.
       # bootstrap.sh offers to rewrite this for you if your macOS username differs.
@@ -35,7 +39,11 @@
     in
     {
       darwinConfigurations."mac" = nix-darwin.lib.darwinSystem {
-        specialArgs = { inherit user pkgs-unstable; };
+        specialArgs = {
+          inherit user pkgs-unstable;
+          jjhouse = jjhouse.packages.${system}.default;
+          firstmate = firstmate.packages.${system}.default;
+        };
         modules = [
           ./configuration.nix
           nix-homebrew.darwinModules.nix-homebrew
@@ -43,7 +51,11 @@
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
-            home-manager.extraSpecialArgs = { inherit user pkgs-unstable; };
+            home-manager.extraSpecialArgs = {
+              inherit user pkgs-unstable;
+              jjhouse = jjhouse.packages.${system}.default;
+              firstmate = firstmate.packages.${system}.default;
+            };
             home-manager.users.${user} = import ./home.nix;
           }
         ];

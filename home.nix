@@ -1,4 +1,4 @@
-{ config, pkgs, pkgs-unstable, user, ... }:
+{ config, pkgs, pkgs-unstable, user, jjhouse, firstmate, ... }:
 
 let
   dotfiles = "${config.home.homeDirectory}/.dotfiles";
@@ -16,9 +16,21 @@ in
     jq        # json on the command line
     lazygit
     gh        # GitHub CLI
+    jujutsu   # Git-compatible DVCS
+    jjui      # TUI for jujutsu
     neovim
+    # rust
+    cargo
+    rustc
+    rustfmt
+    clippy
+    rust-analyzer
     # the font everything renders in
     nerd-fonts.hack
+  ] ++ [
+    # firstmate crew + jjhouse (jj-based treehouse)
+    jjhouse
+    firstmate
   ] ++ [
     # pulled from nixpkgs-unstable, not the stable pin above: iterates too
     # fast (near-daily releases) for the stable channel to track. rebuild.sh
