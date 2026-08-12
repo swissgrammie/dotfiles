@@ -1,4 +1,4 @@
-{ config, pkgs, pkgs-unstable, user, jjhouse, firstmate, ... }:
+{ config, pkgs, pkgs-unstable, user, jjhouse, ... }:
 
 let
   dotfiles = "${config.home.homeDirectory}/.dotfiles";
@@ -28,9 +28,8 @@ in
     # the font everything renders in
     nerd-fonts.hack
   ] ++ [
-    # firstmate crew + jjhouse (jj-based treehouse)
+    # jjhouse (jj-based treehouse for firstmate)
     jjhouse
-    firstmate
   ] ++ [
     # pulled from nixpkgs-unstable, not the stable pin above: iterates too
     # fast (near-daily releases) for the stable channel to track. rebuild.sh
@@ -39,6 +38,18 @@ in
   ];
   fonts.fontconfig.enable = true;
   home.sessionVariables.EDITOR = "nvim";
+
+  # firstmate is a living repo that writes state/config into its own tree -
+  # it can't live in the read-only nix store. Clone it declaratively on first
+  # activation so it exists on every machine; self-update handles the rest.
+  home.activation.cloneFirstmate = config.lib.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -d "$HOME/firstmate" ]; then
+      run git clone https://github.com/swissgrammie/firstmate.git "$HOME/firstmate"
+    fi
+  '';
+  home.sessionPath = [
+    "$HOME/firstmate/bin"
+  ];
 
   programs.zsh = {
     enable = true;

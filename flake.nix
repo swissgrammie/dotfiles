@@ -22,10 +22,9 @@
 
     # Personal forks / tools
     jjhouse.url = "github:swissgrammie/jjhouse/main";
-    firstmate.url = "github:swissgrammie/firstmate/fm/add-flake-nix";
   };
 
-  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs, nixpkgs-unstable, jjhouse, firstmate }:
+  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs, nixpkgs-unstable, jjhouse }:
     let
       # The one username line to change if this isn't your machine.
       # bootstrap.sh offers to rewrite this for you if your macOS username differs.
@@ -42,7 +41,6 @@
         specialArgs = {
           inherit user pkgs-unstable;
           jjhouse = jjhouse.packages.${system}.default;
-          firstmate = firstmate.packages.${system}.default;
         };
         modules = [
           ./configuration.nix
@@ -54,7 +52,6 @@
             home-manager.extraSpecialArgs = {
               inherit user pkgs-unstable;
               jjhouse = jjhouse.packages.${system}.default;
-              firstmate = firstmate.packages.${system}.default;
             };
             home-manager.users.${user} = import ./home.nix;
           }
