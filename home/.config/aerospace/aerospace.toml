@@ -3,11 +3,13 @@
 
 config-version = 2
 
-# Colemak layout: bindings below are written in the letters you actually
-# press (h/n/e/i are the Colemak home-row positions for left/down/up/right),
-# and AeroSpace maps them to physical keys. The vim-style positions stay the
-# same as QWERTY hjkl - only the letters differ.
-key-mapping.preset = 'colemak'
+# NOTE: NO key-mapping.preset here, deliberately. The keyboard is a ZSA
+# Moonlander with Colemak in FIRMWARE - it sends the Colemak HID usage (n/e/i
+# for the down/up/right positions), so macOS sees QWERTY keycodes with
+# Colemak characters. AeroSpace's colemak preset would register the J/K/L
+# keycodes (it assumes OS-level Colemak) and never match. Keep AeroSpace in
+# QWERTY keycode mode and write bindings as the literal letters the keyboard
+# sends: h/n/e/i = left/down/up/right.
 # Keep workspaces 1-9 always listed (even empty) so sketchybar's space.N items don't disappear.
 persistent-workspaces = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
