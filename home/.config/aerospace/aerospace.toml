@@ -4,7 +4,7 @@
 config-version = 2
 
 # NOTE: NO key-mapping.preset here, deliberately. The keyboard is a ZSA
-# Moonlander with Colemak in FIRMWARE - it sends the Colemak HID usage (n/e/i
+# Voyager with Colemak in FIRMWARE - it sends the Colemak HID usage (n/e/i
 # for the down/up/right positions), so macOS sees QWERTY keycodes with
 # Colemak characters. AeroSpace's colemak preset would register the J/K/L
 # keycodes (it assumes OS-level Colemak) and never match. Keep AeroSpace in
