@@ -31,6 +31,11 @@ in
     # jjhouse (jj-based treehouse for firstmate)
     jjhouse
   ] ++ [
+    # dsh — DeepSeek Harness CLI (bleeding edge, dev preview).
+    # Derivation: ./pkgs/dsh — packages the published npm tarball; bump the
+    # version + re-fetch the lockfile there when a new rc lands.
+    (pkgs.callPackage ./pkgs/dsh { })
+  ] ++ [
     # pulled from nixpkgs-unstable, not the stable pin above: iterates too
     # fast (near-daily releases) for the stable channel to track. rebuild.sh
     # re-resolves this input every run, so it updates on its own.
