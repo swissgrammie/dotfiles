@@ -27,9 +27,9 @@ exec-on-workspace-change = ['/bin/bash', '-c',
   'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
 ]
 
-[[on-window-detected]]
-if.app-id = 'com.github.wez.wezterm'
-run = 'layout floating'
+# (2026-08-22) WezTerm always-float rule removed: the captain prefers
+# WezTerm tiled like every other window. Toggle per-window with
+# alt-shift-space when floating is actually wanted.
 
 [gaps]
 inner.horizontal = 8
