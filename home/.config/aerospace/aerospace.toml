@@ -2,6 +2,12 @@
 # https://github.com/nikitabobko/AeroSpace
 
 config-version = 2
+
+# Colemak layout: bindings below are written in the letters you actually
+# press (h/n/e/i are the Colemak home-row positions for left/down/up/right),
+# and AeroSpace maps them to physical keys. The vim-style positions stay the
+# same as QWERTY hjkl - only the letters differ.
+key-mapping.preset = 'colemak'
 # Keep workspaces 1-9 always listed (even empty) so sketchybar's space.N items don't disappear.
 persistent-workspaces = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
@@ -35,14 +41,14 @@ outer.right = 8
 alt-enter = 'exec-and-forget open -na wezterm'
 
 alt-h = 'focus left'
-alt-j = 'focus down'
-alt-k = 'focus up'
-alt-l = 'focus right'
+alt-n = 'focus down'
+alt-e = 'focus up'
+alt-i = 'focus right'
 
 alt-shift-h = 'move left'
-alt-shift-j = 'move down'
-alt-shift-k = 'move up'
-alt-shift-l = 'move right'
+alt-shift-n = 'move down'
+alt-shift-e = 'move up'
+alt-shift-i = 'move right'
 
 alt-slash = 'layout tiles horizontal vertical'
 alt-comma = 'layout accordion horizontal vertical'
@@ -80,8 +86,8 @@ alt-r = 'mode resize'
 
 [mode.resize.binding]
 h = 'resize width -50'
-j = 'resize height +50'
-k = 'resize height -50'
-l = 'resize width +50'
+n = 'resize height +50'
+e = 'resize height -50'
+i = 'resize width +50'
 enter = 'mode main'
 esc = 'mode main'
