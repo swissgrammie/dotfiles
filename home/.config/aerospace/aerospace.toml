@@ -3,13 +3,13 @@
 
 config-version = 2
 
-# NOTE: NO key-mapping.preset here, deliberately. The keyboard is a ZSA
-# Voyager with Colemak in FIRMWARE - it sends the Colemak HID usage (n/e/i
-# for the down/up/right positions), so macOS sees QWERTY keycodes with
-# Colemak characters. AeroSpace's colemak preset would register the J/K/L
-# keycodes (it assumes OS-level Colemak) and never match. Keep AeroSpace in
-# QWERTY keycode mode and write bindings as the literal letters the keyboard
-# sends: h/n/e/i = left/down/up/right.
+# NOTE: NO key-mapping.preset here, deliberately. The physically attached
+# keyboard is a ZSA Moonlander (Voyager is remote) with Colemak in FIRMWARE
+# - it sends the Colemak HID usage (n/e/i for the down/up/right positions),
+# so macOS sees QWERTY keycodes with Colemak characters. AeroSpace's colemak
+# preset would register the J/K/L keycodes (it assumes OS-level Colemak) and
+# never match. Keep AeroSpace in QWERTY keycode mode and write bindings as
+# the literal letters the keyboard sends: h/n/e/i = left/down/up/right.
 # Keep workspaces 1-9 always listed (even empty) so sketchybar's space.N items don't disappear.
 persistent-workspaces = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
