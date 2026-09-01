@@ -18,6 +18,8 @@ in
     gh        # GitHub CLI
     jujutsu   # Git-compatible DVCS
     jjui      # TUI for jujutsu
+    nodejs    # Node.js (npm global tools depend on it; declared here so the
+              # nix-homebrew zap doesn't remove the brew-installed copy)
     neovim
     # rust
     cargo
