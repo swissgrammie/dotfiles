@@ -63,19 +63,23 @@ in
   # list, so we resolve the newest plain Azul Zulu 21 at install time
   # instead of pinning an identifier that could disappear.
   # A failure (e.g. offline) is reported but never breaks the rebuild.
+  # SDKMAN runs under macOS's /bin/zsh: its installer refuses the system
+  # Bash 3.2, and zsh is the shell it is used from afterwards.
   home.activation.installSdkmanJava = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-    export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+    # Appended, not prepended: activation steps share one shell, and macOS's
+    # readlink ahead of coreutils' breaks linkGeneration (`readlink -e`).
+    # /usr/bin supplies the curl, unzip and zip the SDKMAN installer needs.
+    export PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
     export SDKMAN_DIR="$HOME/.sdkman"
     if [ ! -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]; then
-      run bash -c 'curl -fsSL "https://get.sdkman.io?rcupdate=false" | bash' \
+      run /bin/zsh -c 'curl -fsSL "https://get.sdkman.io?rcupdate=false" | zsh' \
         || echo "sdkman: install failed (offline?); will retry on next switch"
     fi
     if [ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ] && ! ls "$SDKMAN_DIR"/candidates/java/21.*-zulu >/dev/null 2>&1; then
       zulu21="$(curl -fsSL 'https://api.sdkman.io/2/candidates/java/darwinarm64/versions/list?current=&installed=' \
         | grep -oE '\b21\.[0-9.]+\+[0-9]+-zulu\b' | sort -uV | tail -1 || true)"
       if [ -n "$zulu21" ]; then
-        # sdkman-init.sh is not written for strict mode, hence set +u.
-        run bash -c 'set +u; source "$SDKMAN_DIR/bin/sdkman-init.sh" && sdk install java "$0" < /dev/null && sdk default java "$0"' "$zulu21" \
+        run /bin/zsh -c 'source "$SDKMAN_DIR/bin/sdkman-init.sh" && sdk install java "$0" < /dev/null && sdk default java "$0"' "$zulu21" \
           || echo "sdkman: JDK install failed; will retry on next switch"
       fi
     fi

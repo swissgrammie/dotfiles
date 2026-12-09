@@ -67,9 +67,7 @@
       "1password"
       "google-chrome"
       "spotify"
-      "whatsapp"
       "zed"
-      "keymapp"
       "nikitabobko/tap/aerospace"
     ];
   };
