@@ -24,13 +24,32 @@ Running the switch builds:
 - Status bar (sketchybar)
 - Agent configs (Claude, Codex, opencode all share one AGENTS.md), the Claude hook script and the npm tools the hooks call
 - Java: SDKMAN with Azul Zulu JDK 21 as the default
-- Headless settings: restart after a power cut or freeze, never sleep, screen lock
+- Headless settings (host `mac`): restart after a power cut or freeze, never sleep, screen lock, automatic login
+- Restart settings (host `mini`): the same restart and never-sleep, but no automatic login
+- Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
 
 ## Prerequisites
 
 - Apple Silicon Mac, by default.
 - Intel Mac: change one line.
   In `configuration.nix`, set `nixpkgs.hostPlatform = "x86_64-darwin";` (the comment right there tells you the same thing).
+
+## Hosts
+
+`flake.nix` builds two Macs from the same `configuration.nix` and `home.nix`.
+What differs lives in one small module each under `hosts/`.
+
+| Host | Machine | Power and login |
+| --- | --- | --- |
+| `mac` | the original Mac mini | Restarts after a power cut or freeze, never sleeps, logs in automatically (FileVault turned off by hand). |
+| `mini` | the new Mac mini | Restarts after a power cut or freeze, never sleeps, no automatic login. FileVault stays on, so after a restart it waits at the login window for the password. |
+
+`./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
+
+```sh
+./bootstrap.sh mini   # first build on the new Mac mini
+./rebuild.sh mini     # every later change
+```
 
 ## Fresh-machine setup
 
@@ -67,9 +86,10 @@ Once Nix is installed (`bootstrap.sh` step 1 handles that), you can check that t
 ```sh
 nix flake check --no-build
 nix build .#darwinConfigurations.mac.system --dry-run
+nix build .#darwinConfigurations.mini.system --dry-run
 ```
 
-If you renamed the host label in "Make it yours", substitute your label for `mac` in these commands.
+If you renamed the host label in "Make it yours", substitute your label for `mac` and `mini` in these commands.
 
 ## Daily use
 
@@ -89,8 +109,9 @@ If you clone it, review these before you run `bootstrap.sh`:
 
 - **Username**: run `./bootstrap.sh` (it detects your macOS username and offers to set it) OR change the single `user = "graham"` line in `flake.nix`.
   Everything else (`configuration.nix`, `home.nix`, home directory paths) is threaded from that one variable.
-- **Host label** `"mac"`, in three places: `flake.nix` (the `darwinConfigurations."mac"` name), `rebuild.sh:5` (the `#mac` at the end of the flake reference), and `bootstrap.sh`'s first-switch command (also `#mac`).
-  All three have to match.
+- **Host labels** `"mac"` and `"mini"`: the `darwinConfigurations` names in `flake.nix`.
+  Pass the one you want to `./bootstrap.sh` and `./rebuild.sh` (default `mac`).
+  Delete the host you do not need, together with its file under `hosts/`.
 - **CPU architecture**, `hostPlatform` in `configuration.nix` (see Prerequisites above).
 
 **Git identity:** this config deliberately does not set your git name or email.
@@ -112,7 +133,7 @@ That means every time you switch, Homebrew removes any package or cask on your m
 If you already have Homebrew stuff installed that isn't in that list, the first switch will uninstall it.
 Read through `brews` and `casks` before you run `bootstrap.sh` or `rebuild.sh` for the first time, and add anything you want to keep.
 
-**Headless Mac:** the config declares restart after power failure or freeze, no sleep and a screen lock.
+**Headless Mac (`mac`):** the config declares restart after power failure or freeze, no sleep and a screen lock.
 Two steps need your login password, so they are not in this repo: turn FileVault off (System Settings, Privacy & Security) and set Users & Groups, Automatically log in as (your user).
 Both lower security: anyone who takes the Mac can read its files, and anyone at the keyboard gets the session until the screen locks.
 
@@ -133,8 +154,9 @@ If you don't use it, just remove it from `brews` in your copy.
 ## Repo tour
 
 - `flake.nix` - the entry point.
-  Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `mac` machine.
-- `configuration.nix` - system-level config: macOS defaults, Homebrew.
+  Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `mac` and `mini` machines.
+- `configuration.nix` - system-level config shared by every host: macOS defaults, Homebrew.
+- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power and login settings that differ.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.

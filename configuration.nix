@@ -14,12 +14,6 @@
   system.stateVersion = 6;
   services.tailscale.enable = true;
 
-  # Headless: come back by itself after a power cut or a freeze, never sleep.
-  # FileVault off and the automatic-login password are not set here: they
-  # need the login password (System Settings), which never goes in this repo.
-  power.restartAfterPowerFailure = true;
-  power.restartAfterFreeze = true;
-  power.sleep.computer = "never";
   system.defaults = {
     NSGlobalDomain = {
       AppleInterfaceStyle = "Dark";
@@ -28,9 +22,6 @@
       _HIHideMenuBar = true;  # auto-hide the menu bar
       AppleShowAllExtensions = true;
     };
-    # Unattended boot lands on the desktop; the screen lock keeps the
-    # keyboard side protected.
-    loginwindow.autoLoginUser = user;
     screensaver.askForPassword = true;
     screensaver.askForPasswordDelay = 0;
     dock.autohide = true;

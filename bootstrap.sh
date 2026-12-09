@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Takes a fresh Mac from nothing to a built nix-darwin config.
 # Run this once. After it finishes, use ./rebuild.sh for every later change.
+# Usage: ./bootstrap.sh [host]   (host is a darwinConfigurations name in flake.nix: mac or mini; default mac)
 set -euo pipefail
+
+HOST="${1:-mac}"
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
@@ -53,11 +56,9 @@ echo "==> Step 4: first darwin-rebuild switch (pinned to nix-darwin-26.05)"
 # freshly installed `nix` would not be found under sudo even though it's
 # on PATH here. Resolve the absolute path first and invoke that instead.
 NIX_BIN="$(command -v nix)"
-# "mac" is the flake host label - if you renamed it, change it in flake.nix
-# and rebuild.sh too.
 sudo "$NIX_BIN" run github:nix-darwin/nix-darwin/nix-darwin-26.05#darwin-rebuild -- \
-  switch --flake ~/.dotfiles#mac
+  switch --flake ~/.dotfiles#"$HOST"
 # If this still fails with "nix: command not found", open a new terminal
 # (Determinate adds nix to new shells' PATH) and re-run ./bootstrap.sh.
 
-echo "==> Done. Use ./rebuild.sh for future changes."
+echo "==> Done. Use ./rebuild.sh${1:+ $1} for future changes."
