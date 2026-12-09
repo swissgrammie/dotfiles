@@ -18,8 +18,6 @@ in
     gh        # GitHub CLI
     jujutsu   # Git-compatible DVCS
     jjui      # TUI for jujutsu
-    nodejs    # Node.js (npm global tools depend on it; declared here so the
-              # nix-homebrew zap doesn't remove the brew-installed copy)
     neovim
     # rust
     cargo
@@ -39,8 +37,9 @@ in
     (pkgs.callPackage ./pkgs/dsh { })
   ] ++ [
     # pulled from nixpkgs-unstable, not the stable pin above: iterates too
-    # fast (near-daily releases) for the stable channel to track. rebuild.sh
-    # re-resolves this input every run, so it updates on its own.
+    # fast (near-daily releases) for the stable channel to track. Pinned in
+    # flake.lock like everything else; bump it deliberately with
+    # `nix flake update nixpkgs-unstable`.
     pkgs-unstable.pi-coding-agent
   ];
   fonts.fontconfig.enable = true;
@@ -58,12 +57,53 @@ in
     "$HOME/firstmate/bin"
   ];
 
+  # SDKMAN lives in ~/.sdkman (mutable, like firstmate), installed on first
+  # activation. rcupdate=false because home-manager owns .zshrc; the init
+  # line is in programs.zsh below. SDKMAN drops old JDK builds from its
+  # list, so we resolve the newest plain Azul Zulu 21 at install time
+  # instead of pinning an identifier that could disappear.
+  # A failure (e.g. offline) is reported but never breaks the rebuild.
+  home.activation.installSdkmanJava = config.lib.dag.entryAfter [ "writeBoundary" ] ''
+    export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+    export SDKMAN_DIR="$HOME/.sdkman"
+    if [ ! -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]; then
+      run bash -c 'curl -fsSL "https://get.sdkman.io?rcupdate=false" | bash' \
+        || echo "sdkman: install failed (offline?); will retry on next switch"
+    fi
+    if [ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ] && ! ls "$SDKMAN_DIR"/candidates/java/21.*-zulu >/dev/null 2>&1; then
+      zulu21="$(curl -fsSL 'https://api.sdkman.io/2/candidates/java/darwinarm64/versions/list?current=&installed=' \
+        | grep -oE '\b21\.[0-9.]+\+[0-9]+-zulu\b' | sort -uV | tail -1 || true)"
+      if [ -n "$zulu21" ]; then
+        # sdkman-init.sh is not written for strict mode, hence set +u.
+        run bash -c 'set +u; source "$SDKMAN_DIR/bin/sdkman-init.sh" && sdk install java "$0" < /dev/null && sdk default java "$0"' "$zulu21" \
+          || echo "sdkman: JDK install failed; will retry on next switch"
+      fi
+    fi
+  '';
+
+  # Global npm tools used by the Claude start-up hooks (settings.json) and
+  # firstmate. They go into Homebrew's node, which configuration.nix lists
+  # in brews; Homebrew's activation runs before this one.
+  home.activation.installNpmTools = config.lib.dag.entryAfter [ "writeBoundary" ] ''
+    npm=/opt/homebrew/bin/npm
+    if [ -x "$npm" ]; then
+      export PATH="/opt/homebrew/bin:$PATH"
+      for tool in gh-axi chrome-devtools-axi lavish-axi quota-axi tasks-axi; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+          run "$npm" install -g "$tool" || echo "npm: $tool install failed; will retry on next switch"
+        fi
+      done
+    fi
+  '';
+
   programs.zsh = {
     enable = true;
     autosuggestion.enable = true;      # ghost text from history
     syntaxHighlighting.enable = true;  # commands turn green when valid
     initContent = ''
       bindkey '^f' autosuggest-accept
+      export SDKMAN_DIR="$HOME/.sdkman"
+      [[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
     '';
     shellAliases = {
       ".." = "cd ..";
@@ -102,6 +142,9 @@ in
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/sketchybar";
   home.file.".claude/settings.json".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.claude/settings.json";
+
+  home.file.".claude/hooks/herdr-agent-state.sh".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.claude/hooks/herdr-agent-state.sh";
 
   home.file.".claude/CLAUDE.md".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/AGENTS.md";

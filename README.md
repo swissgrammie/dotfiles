@@ -22,7 +22,9 @@ Running the switch builds:
 - Editor (Neovim config with the rose-pine moon theme)
 - Terminal (WezTerm config with the rose-pine moon theme)
 - Status bar (sketchybar)
-- Agent configs (Claude, Codex, opencode all share one AGENTS.md)
+- Agent configs (Claude, Codex, opencode all share one AGENTS.md), the Claude hook script and the npm tools the hooks call
+- Java: SDKMAN with Azul Zulu JDK 21 as the default
+- Headless settings: restart after a power cut or freeze, never sleep, screen lock
 
 ## Prerequisites
 
@@ -109,6 +111,13 @@ programs.git = {
 That means every time you switch, Homebrew removes any package or cask on your machine that isn't listed in the `brews` and `casks` arrays in `configuration.nix`.
 If you already have Homebrew stuff installed that isn't in that list, the first switch will uninstall it.
 Read through `brews` and `casks` before you run `bootstrap.sh` or `rebuild.sh` for the first time, and add anything you want to keep.
+
+**Headless Mac:** the config declares restart after power failure or freeze, no sleep and a screen lock.
+Two steps need your login password, so they are not in this repo: turn FileVault off (System Settings, Privacy & Security) and set Users & Groups, Automatically log in as (your user).
+Both lower security: anyone who takes the Mac can read its files, and anyone at the keyboard gets the session until the screen locks.
+
+**Pinned rebuilds:** `rebuild.sh` no longer refreshes any input and Homebrew auto-update is off, so one commit builds one system.
+Update on purpose with `nix flake update`, then `./rebuild.sh`.
 
 **About `herdr`:** it's in the `brews` list.
 It's a real public Homebrew formula (`brew info herdr` finds it in homebrew-core, no tap needed), so it will install fine.

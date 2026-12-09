@@ -15,9 +15,8 @@
 
     # Tracks nixpkgs-unstable, not the stable nixpkgs input above. Used only
     # for packages (like pi-coding-agent) that iterate too fast for the
-    # stable channel's update cadence to keep up with. rebuild.sh re-resolves
-    # this one input on every run, so it drifts forward daily on its own
-    # while everything else stays pinned to flake.lock as usual.
+    # stable channel's update cadence to keep up with. Pinned in flake.lock like
+    # every other input; bump it with `nix flake update nixpkgs-unstable`.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     # Personal forks / tools
