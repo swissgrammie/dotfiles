@@ -34,15 +34,17 @@
         inherit system;
         config.allowUnfree = true;
       };
-    in
-    {
-      darwinConfigurations."mac" = nix-darwin.lib.darwinSystem {
+
+      # Each host is the common configuration.nix and home.nix plus the one
+      # module under hosts/ that holds what differs between the Macs.
+      mkHost = hostModule: nix-darwin.lib.darwinSystem {
         specialArgs = {
           inherit user pkgs-unstable;
           jjhouse = jjhouse.packages.${system}.default;
         };
         modules = [
           ./configuration.nix
+          hostModule
           nix-homebrew.darwinModules.nix-homebrew
           home-manager.darwinModules.home-manager
           {
@@ -56,5 +58,11 @@
           }
         ];
       };
+    in
+    {
+      # The original Mac mini: headless, FileVault off, automatic login.
+      darwinConfigurations."mac" = mkHost ./hosts/mac.nix;
+      # The new Mac mini: restarts by itself but keeps FileVault and the login wall.
+      darwinConfigurations."mini" = mkHost ./hosts/mini.nix;
     };
 }
