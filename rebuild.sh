@@ -3,9 +3,7 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ln -sfn "$DIR" ~/.dotfiles
 
-# nixpkgs-unstable moves fast (packages like pi-coding-agent iterate almost
-# daily), so re-resolve just that one input on every rebuild. Everything else
-# stays pinned to flake.lock as usual; run `nix flake update` to bump those.
-nix flake lock --update-input nixpkgs-unstable "$DIR"
+# Inputs stay pinned to flake.lock so the same commit builds the same system.
+# Bump deliberately with `nix flake update` (or `nix flake update <input>`).
 
 exec sudo darwin-rebuild switch --flake ~/.dotfiles#mac

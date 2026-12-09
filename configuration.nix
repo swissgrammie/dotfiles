@@ -13,6 +13,13 @@
   };
   system.stateVersion = 6;
   services.tailscale.enable = true;
+
+  # Headless: come back by itself after a power cut or a freeze, never sleep.
+  # FileVault off and the automatic-login password are not set here: they
+  # need the login password (System Settings), which never goes in this repo.
+  power.restartAfterPowerFailure = true;
+  power.restartAfterFreeze = true;
+  power.sleep.computer = "never";
   system.defaults = {
     NSGlobalDomain = {
       AppleInterfaceStyle = "Dark";
@@ -21,11 +28,19 @@
       _HIHideMenuBar = true;  # auto-hide the menu bar
       AppleShowAllExtensions = true;
     };
+    # Unattended boot lands on the desktop; the screen lock keeps the
+    # keyboard side protected.
+    loginwindow.autoLoginUser = user;
+    screensaver.askForPassword = true;
+    screensaver.askForPasswordDelay = 0;
     dock.autohide = true;
     finder.FXPreferredViewStyle = "Nlsv";  # list view by default
     finder.CreateDesktop = false;          # clean desktop
     trackpad.Clicking = true;              # tap to click
   };
+  # An existing real file where home-manager wants a link (e.g. the Claude
+  # hook script) is renamed to *.backup instead of aborting the switch.
+  home-manager.backupFileExtension = "backup";
   nix-homebrew = {
     enable = true;
     inherit user;
@@ -33,7 +48,8 @@
   homebrew = {
     enable = true;
     onActivation.cleanup = "zap";  # remove anything not listed here
-    onActivation.autoUpdate = true;
+    # Off so a rebuild of the same commit installs the same versions.
+    onActivation.autoUpdate = false;
     onActivation.extraFlags = [ "--force" ];
     taps = [
       "nikitabobko/tap"
@@ -41,11 +57,19 @@
     ];
     brews = [
       "herdr"
+      "node"  # npm global tools (home.nix) live in this one; zap would remove it unlisted
       "felixkratz/formulae/sketchybar"
     ];
     casks = [
       "wezterm"
       "claude-code"
+      "claude"
+      "1password"
+      "google-chrome"
+      "spotify"
+      "whatsapp"
+      "zed"
+      "keymapp"
       "nikitabobko/tap/aerospace"
     ];
   };
