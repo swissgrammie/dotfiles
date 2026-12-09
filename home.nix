@@ -48,9 +48,12 @@ in
   # firstmate is a living repo that writes state/config into its own tree -
   # it can't live in the read-only nix store. Clone it declaratively on first
   # activation so it exists on every machine; self-update handles the rest.
+  # Activation runs with a PATH that has no git on it (a fresh Mac has no
+  # /usr/bin/git until the command line tools are installed), so call the
+  # nix-provided git by its store path.
   home.activation.cloneFirstmate = config.lib.dag.entryAfter [ "writeBoundary" ] ''
     if [ ! -d "$HOME/firstmate" ]; then
-      run git clone https://github.com/swissgrammie/firstmate.git "$HOME/firstmate"
+      run ${pkgs.git}/bin/git clone https://github.com/swissgrammie/firstmate.git "$HOME/firstmate"
     fi
   '';
   home.sessionPath = [
