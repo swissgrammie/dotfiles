@@ -41,6 +41,8 @@ in
     # flake.lock like everything else; bump it deliberately with
     # `nix flake update nixpkgs-unstable`.
     pkgs-unstable.pi-coding-agent
+    pkgs-unstable.codex
+    pkgs-unstable.grok-build  # xAI Grok Build; the command is `grok`
   ];
   fonts.fontconfig.enable = true;
   home.sessionVariables.EDITOR = "nvim";
