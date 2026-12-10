@@ -83,6 +83,11 @@ in
     npm=/opt/homebrew/bin/npm
     if [ -x "$npm" ]; then
       export PATH="/opt/homebrew/bin:$PATH"
+      # Node checks TLS against its own built-in CA list, not the macOS keychain,
+      # and that list does not verify the registry's certificate chain here.
+      # Add the macOS system bundle, which nix-darwin keeps current, instead of
+      # turning verification off.
+      export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
       for tool in gh-axi chrome-devtools-axi lavish-axi quota-axi tasks-axi; do
         if ! command -v "$tool" >/dev/null 2>&1; then
           run "$npm" install -g "$tool" || echo "npm: $tool install failed; will retry on next switch"
