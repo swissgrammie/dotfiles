@@ -28,7 +28,7 @@ in
     # the font everything renders in
     nerd-fonts.hack
   ] ++ [
-    # jjhouse (jj-based treehouse for firstmate)
+    # jjhouse (jj-based treehouse)
     jjhouse
   ] ++ [
     # dsh — DeepSeek Harness CLI (bleeding edge, dev preview).
@@ -45,22 +45,7 @@ in
   fonts.fontconfig.enable = true;
   home.sessionVariables.EDITOR = "nvim";
 
-  # firstmate is a living repo that writes state/config into its own tree -
-  # it can't live in the read-only nix store. Clone it declaratively on first
-  # activation so it exists on every machine; self-update handles the rest.
-  # Activation runs with a PATH that has no git on it (a fresh Mac has no
-  # /usr/bin/git until the command line tools are installed), so call the
-  # nix-provided git by its store path.
-  home.activation.cloneFirstmate = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-    if [ ! -d "$HOME/firstmate" ]; then
-      run ${pkgs.git}/bin/git clone https://github.com/swissgrammie/firstmate.git "$HOME/firstmate"
-    fi
-  '';
-  home.sessionPath = [
-    "$HOME/firstmate/bin"
-  ];
-
-  # SDKMAN lives in ~/.sdkman (mutable, like firstmate), installed on first
+  # SDKMAN lives in ~/.sdkman (mutable), installed on first
   # activation. rcupdate=false because home-manager owns .zshrc; the init
   # line is in programs.zsh below. SDKMAN drops old JDK builds from its
   # list, so we resolve the newest plain Azul Zulu 21 at install time
@@ -89,7 +74,7 @@ in
   '';
 
   # Global npm tools used by the Claude start-up hooks (settings.json) and
-  # firstmate. They go into Homebrew's node, which configuration.nix lists
+  # other tools. They go into Homebrew's node, which configuration.nix lists
   # in brews; Homebrew's activation runs before this one.
   home.activation.installNpmTools = config.lib.dag.entryAfter [ "writeBoundary" ] ''
     npm=/opt/homebrew/bin/npm
