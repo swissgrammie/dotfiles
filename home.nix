@@ -43,6 +43,7 @@ in
     pkgs-unstable.pi-coding-agent
     pkgs-unstable.codex
     pkgs-unstable.grok-build  # xAI Grok Build; the command is `grok`
+    pkgs-unstable.antigravity-cli  # Google Antigravity CLI; the command is `agy`
   ];
   fonts.fontconfig.enable = true;
   home.sessionVariables.EDITOR = "nvim";
