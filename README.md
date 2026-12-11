@@ -46,8 +46,8 @@ What differs lives in one small module each under `hosts/`.
 | `mini` | the new Mac mini | Restarts after a power cut or freeze, never sleeps, no automatic login. FileVault stays on, so after a restart it waits at the login window for the password. |
 
 The `mini` host also runs Docker, so databases run in containers instead of native installs.
-[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (4 CPUs, 8 GiB memory, 100 GiB disk; settings in `hosts/mini.nix`).
-A launchd agent starts it at login, so after a restart the containers come back once someone logs in.
+[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (4 CPUs, 8 GiB memory, 100 GiB disk; settings in `docker.nix`).
+A launchd agent starts it at login, so after a restart the containers come back once the user session starts.
 Published container ports answer on the Mac's `localhost`.
 Colima's own log is `~/.local/state/colima/default.log`; `colima status` shows whether it runs.
 
@@ -163,7 +163,8 @@ If you don't use it, just remove it from `brews` in your copy.
 - `flake.nix` - the entry point.
   Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `mac` and `mini` machines.
 - `configuration.nix` - system-level config shared by every host: macOS defaults, Homebrew.
-- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power and login settings that differ, and Docker on `mini`.
+- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power and login settings that differ.
+- `docker.nix` - Docker through Colima, which `flake.nix` adds to the `mini` host only.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.

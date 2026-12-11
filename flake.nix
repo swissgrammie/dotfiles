@@ -36,15 +36,16 @@
       };
 
       # Each host is the common configuration.nix and home.nix plus the one
-      # module under hosts/ that holds what differs between the Macs.
-      mkHost = hostModule: nix-darwin.lib.darwinSystem {
+      # module under hosts/ that holds what differs between the Macs, and any
+      # optional feature modules (like docker.nix) that host takes.
+      mkHost = hostModules: nix-darwin.lib.darwinSystem {
         specialArgs = {
           inherit user pkgs-unstable;
           jjhouse = jjhouse.packages.${system}.default;
         };
         modules = [
           ./configuration.nix
-          hostModule
+        ] ++ hostModules ++ [
           nix-homebrew.darwinModules.nix-homebrew
           home-manager.darwinModules.home-manager
           {
@@ -61,8 +62,9 @@
     in
     {
       # The original Mac mini: headless, FileVault off, automatic login.
-      darwinConfigurations."mac" = mkHost ./hosts/mac.nix;
-      # The new Mac mini: restarts by itself but keeps FileVault and the login wall.
-      darwinConfigurations."mini" = mkHost ./hosts/mini.nix;
+      darwinConfigurations."mac" = mkHost [ ./hosts/mac.nix ];
+      # The new Mac mini: restarts by itself but keeps FileVault and the login
+      # wall, and runs Docker for the demo databases.
+      darwinConfigurations."mini" = mkHost [ ./hosts/mini.nix ./docker.nix ];
     };
 }
