@@ -28,6 +28,7 @@ Running the switch builds:
 - Restart settings (host `mini`): the same restart and never-sleep, but no automatic login
 - Docker (host `mini`): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
 - HEY email CLI (host `mini`): `hey`, the command line and terminal app for HEY
+- Tailscale tray (host `mini`): a menu bar icon for the existing Nix Tailscale daemon, started at graphical login
 - Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
 
 ## Prerequisites
@@ -64,6 +65,10 @@ The `mini` host also has the [HEY CLI](https://github.com/basecamp/hey-cli) (`he
 nixpkgs has no package for it (its `hey` is an unrelated HTTP load tester), so `pkgs/hey-cli` installs the signed macOS binary from the official GitHub release, pinned by version and hash.
 Sign in once with `hey auth login`: it opens the browser and keeps the sign-in in the macOS login keychain, never in this repo.
 `hey upgrade` will not change a binary in the Nix store; to upgrade, bump the version and the two hashes in `pkgs/hey-cli/default.nix`.
+
+On `mini`, a user launch agent also starts Tailscale’s lightweight tray at graphical login. If the macOS menu bar is hidden, reveal it to see the icon.
+The tray talks to the same `tailscaled` socket as the CLI; it does not install the standalone Tailscale app, start another VPN, or change daemon permissions.
+Tailscale does not officially support this tray on macOS, so features such as desktop notifications may be missing.
 
 `./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
 
