@@ -19,7 +19,12 @@ in
   home-manager.users.${user} = { lib, ... }: {
     # The HEY email CLI is wanted on this Mac only, so it lives here rather than
     # in home.nix, which every host shares.
-    home.packages = [ (pkgs.callPackage ../pkgs/hey-cli { }) ];
+    # The AWS CLI (v2). Sign in by hand with `aws sso login` or `aws configure`;
+    # no AWS credentials live in this repo.
+    home.packages = [
+      (pkgs.callPackage ../pkgs/hey-cli { })
+      pkgs.awscli2
+    ];
 
     # Claude Code's Trello MCP server: Atlassian's remote server, which signs in
     # with OAuth (`claude mcp login trello`, once per Mac), so no Trello key or
