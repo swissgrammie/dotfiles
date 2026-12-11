@@ -15,16 +15,18 @@ in
   power.sleep.computer = "never";
   system.defaults.loginwindow.autoLoginUser = user;
 
-  # The HEY email CLI is wanted on this Mac only, so it lives here rather than
-  # in home.nix, which every host shares.
-  home-manager.users.${user}.home.packages = [ (pkgs.callPackage ../pkgs/hey-cli { }) ];
+  home-manager.users.${user} = {
+    # The HEY email CLI is wanted on this Mac only, so it lives here rather than
+    # in home.nix, which every host shares.
+    home.packages = [ (pkgs.callPackage ../pkgs/hey-cli { }) ];
 
-  home-manager.users.${user}.launchd.agents.tailscale-systray = {
-    enable = true;
-    config = {
-      ProgramArguments = [ (lib.getExe tray) ];
-      LimitLoadToSessionType = "Aqua";
-      RunAtLoad = true;
+    launchd.agents.tailscale-systray = {
+      enable = true;
+      config = {
+        ProgramArguments = [ (lib.getExe tray) ];
+        LimitLoadToSessionType = "Aqua";
+        RunAtLoad = true;
+      };
     };
   };
 }
