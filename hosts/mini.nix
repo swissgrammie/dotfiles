@@ -15,10 +15,34 @@ in
   power.sleep.computer = "never";
   system.defaults.loginwindow.autoLoginUser = user;
 
-  home-manager.users.${user} = {
+  # A function so that lib is home-manager's, which carries lib.hm.dag.
+  home-manager.users.${user} = { lib, ... }: {
     # The HEY email CLI is wanted on this Mac only, so it lives here rather than
     # in home.nix, which every host shares.
     home.packages = [ (pkgs.callPackage ../pkgs/hey-cli { }) ];
+
+    # Claude Code's Trello MCP server: Atlassian's remote server, which signs in
+    # with OAuth (`claude mcp login trello`, once per Mac), so no Trello key or
+    # token lives here. Claude Code rewrites ~/.claude.json itself, so the entry
+    # cannot be a home-manager link; this step sets it through Claude Code's CLI
+    # only when it is missing or differs, so a rebuild leaves the signed-in entry
+    # alone.
+    # Homebrew's activation, which installs the claude-code cask, runs first.
+    # A failure is reported but never breaks the rebuild.
+    home.activation.addTrelloMcp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      claude=/opt/homebrew/bin/claude
+      jq=${lib.getExe pkgs.jq}
+      settings="$HOME/.claude.json"
+      want='{"type":"http","url":"https://mcp.trello.com/v1"}'
+      if [ -x "$claude" ] && ! "$jq" -e --argjson want "$want" '.mcpServers.trello == $want' "$settings" >/dev/null 2>&1; then
+        if "$jq" -e '.mcpServers.trello' "$settings" >/dev/null 2>&1; then
+          run "$claude" mcp remove --scope user trello \
+            || echo "claude: could not remove the old Trello MCP server; will retry on next switch"
+        fi
+        run "$claude" mcp add-json --scope user trello "$want" \
+          || echo "claude: could not add the Trello MCP server; will retry on next switch"
+      fi
+    '';
 
     launchd.agents.tailscale-systray = {
       enable = true;
