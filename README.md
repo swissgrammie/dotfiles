@@ -29,6 +29,7 @@ Running the switch builds:
 - Docker (host `mini`): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
 - HEY email CLI (host `mini`): `hey`, the command line and terminal app for HEY
 - Tailscale tray (host `mini`): a menu bar icon for the existing Nix Tailscale daemon, started at graphical login
+- Trello MCP server for Claude Code (host `mini`): Atlassian's remote Trello server in Claude Code's user settings, signed in once with OAuth
 - Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
 
 ## Prerequisites
@@ -69,6 +70,11 @@ Sign in once with `hey auth login`: it opens the browser and keeps the sign-in i
 On `mini`, a user launch agent also starts Tailscale’s lightweight tray at graphical login. If the macOS menu bar is hidden, reveal it to see the icon.
 The tray talks to the same `tailscaled` socket as the CLI; it does not install the standalone Tailscale app, start another VPN, or change daemon permissions.
 Tailscale does not officially support this tray on macOS, so features such as desktop notifications may be missing.
+
+On `mini`, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
+Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
+The server signs in with OAuth instead of a Trello API key and token, so nothing secret lives in this repo.
+Sign in once per Mac with `claude mcp login trello` (or `/mcp` inside Claude Code); Claude Code keeps that sign-in itself.
 
 `./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
 
