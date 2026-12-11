@@ -27,6 +27,7 @@ Running the switch builds:
 - Headless settings (host `mac`): restart after a power cut or freeze, never sleep, screen lock, automatic login
 - Restart settings (host `mini`): the same restart and never-sleep, but no automatic login
 - Docker (host `mini`): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
+- HEY email CLI (host `mini`): `hey`, the command line and terminal app for HEY
 - Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
 
 ## Prerequisites
@@ -58,6 +59,11 @@ Why a VM, and why Colima:
 - Colima is open source and packaged in nixpkgs, with a home-manager module (`services.colima`), so the whole setup is declared in this repo and pinned by `flake.lock` like everything else.
 - It runs headless: no app window, no first-run prompts and no sign-in, so it comes up by itself after a restart.
 - Docker Desktop, the main alternative, is a GUI app installed outside Nix, and its licence requires a paid subscription for larger businesses.
+
+The `mini` host also has the [HEY CLI](https://github.com/basecamp/hey-cli) (`hey`), Basecamp's command line and terminal app for HEY email.
+nixpkgs has no package for it (its `hey` is an unrelated HTTP load tester), so `pkgs/hey-cli` installs the signed macOS binary from the official GitHub release, pinned by version and hash.
+Sign in once with `hey auth login`: it opens the browser and keeps the sign-in in the macOS login keychain, never in this repo.
+`hey upgrade` will not change a binary in the Nix store; to upgrade, bump the version and the two hashes in `pkgs/hey-cli/default.nix`.
 
 `./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
 
@@ -171,8 +177,9 @@ If you don't use it, just remove it from `brews` in your copy.
 - `flake.nix` - the entry point.
   Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `mac` and `mini` machines.
 - `configuration.nix` - system-level config shared by every host: macOS defaults, Homebrew.
-- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power and login settings that differ.
+- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power, login and package settings that differ.
 - `docker.nix` - Docker through Colima, which `flake.nix` adds to the `mini` host only.
+- `pkgs/` - packages nixpkgs does not have, built from their published releases: `dsh`, and `hey-cli` for the `mini` host.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.

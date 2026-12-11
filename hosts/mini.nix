@@ -1,4 +1,4 @@
-{ user, ... }:
+{ user, pkgs, ... }:
 
 {
   # Restart by itself after a power cut or a freeze and never sleep. FileVault
@@ -9,4 +9,8 @@
   power.restartAfterFreeze = true;
   power.sleep.computer = "never";
   system.defaults.loginwindow.autoLoginUser = user;
+
+  # The HEY email CLI is wanted on this Mac only, so it lives here rather than
+  # in home.nix, which every host shares.
+  home-manager.users.${user}.home.packages = [ (pkgs.callPackage ../pkgs/hey-cli { }) ];
 }
