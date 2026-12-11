@@ -1,5 +1,10 @@
-{ user, pkgs, ... }:
+{ config, lib, pkgs, user, ... }:
 
+let
+  tray = pkgs.callPackage ../pkgs/tailscale-systray.nix {
+    tailscale = config.services.tailscale.package;
+  };
+in
 {
   # Restart by itself after a power cut or a freeze and never sleep. FileVault
   # is off on this Mac and the login is automatic, so a restart comes back to
@@ -13,4 +18,13 @@
   # The HEY email CLI is wanted on this Mac only, so it lives here rather than
   # in home.nix, which every host shares.
   home-manager.users.${user}.home.packages = [ (pkgs.callPackage ../pkgs/hey-cli { }) ];
+
+  home-manager.users.${user}.launchd.agents.tailscale-systray = {
+    enable = true;
+    config = {
+      ProgramArguments = [ (lib.getExe tray) ];
+      LimitLoadToSessionType = "Aqua";
+      RunAtLoad = true;
+    };
+  };
 }
