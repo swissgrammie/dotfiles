@@ -26,6 +26,7 @@ Running the switch builds:
 - Java: SDKMAN with Azul Zulu JDK 21 as the default
 - Headless settings (host `mac`): restart after a power cut or freeze, never sleep, screen lock, automatic login
 - Restart settings (host `mini`): the same restart and never-sleep, but no automatic login
+- Docker (host `mini`): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
 - Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
 
 ## Prerequisites
@@ -43,6 +44,12 @@ What differs lives in one small module each under `hosts/`.
 | --- | --- | --- |
 | `mac` | the original Mac mini | Restarts after a power cut or freeze, never sleeps, logs in automatically (FileVault turned off by hand). |
 | `mini` | the new Mac mini | Restarts after a power cut or freeze, never sleeps, no automatic login. FileVault stays on, so after a restart it waits at the login window for the password. |
+
+The `mini` host also runs Docker, so databases run in containers instead of native installs.
+[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (4 CPUs, 8 GiB memory, 100 GiB disk; settings in `hosts/mini.nix`).
+A launchd agent starts it at login, so after a restart the containers come back once someone logs in.
+Published container ports answer on the Mac's `localhost`.
+Colima's own log is `~/.local/state/colima/default.log`; `colima status` shows whether it runs.
 
 `./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
 
@@ -156,7 +163,7 @@ If you don't use it, just remove it from `brews` in your copy.
 - `flake.nix` - the entry point.
   Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `mac` and `mini` machines.
 - `configuration.nix` - system-level config shared by every host: macOS defaults, Homebrew.
-- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power and login settings that differ.
+- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power and login settings that differ, and Docker on `mini`.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.
