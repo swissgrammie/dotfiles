@@ -3,7 +3,9 @@
 # Docker, for hosts whose databases run in containers rather than as native
 # installs. Colima runs the Docker engine in a Linux VM and a home-manager
 # launchd agent starts it at login, so the containers come back after a
-# restart once the user session starts.
+# restart once the user session starts. The engine needs a Linux kernel, so
+# on macOS it always runs in a VM; Colima is the one nixpkgs and home-manager
+# can declare without a GUI app (README, "Hosts", says more).
 {
   home-manager.users.${user} = {
     services.colima = {

@@ -51,6 +51,14 @@ A launchd agent starts it at login, so after a restart the containers come back 
 Published container ports answer on the Mac's `localhost`.
 Colima's own log is `~/.local/state/colima/default.log`; `colima status` shows whether it runs.
 
+Why a VM, and why Colima:
+
+- The Docker engine needs a Linux kernel, and macOS does not have one.
+  Every way of running Docker on a Mac (Docker Desktop, OrbStack, Podman, Colima) runs the engine in a small Linux VM on Apple's Virtualization framework; only the `docker` command runs on macOS itself.
+- Colima is open source and packaged in nixpkgs, with a home-manager module (`services.colima`), so the whole setup is declared in this repo and pinned by `flake.lock` like everything else.
+- It runs headless: no app window, no first-run prompts and no sign-in, so it comes up by itself after a restart.
+- Docker Desktop, the main alternative, is a GUI app installed outside Nix, and its licence requires a paid subscription for larger businesses.
+
 `./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
 
 ```sh
