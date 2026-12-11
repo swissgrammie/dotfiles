@@ -63,8 +63,8 @@
     {
       # The original Mac mini: headless, FileVault off, automatic login.
       darwinConfigurations."mac" = mkHost [ ./hosts/mac.nix ];
-      # The new Mac mini: restarts by itself but keeps FileVault and the login
-      # wall, and runs Docker for the demo databases.
+      # The new Mac mini: restarts by itself but keeps FileVault and the login wall.
+      # It also runs Docker (docker.nix), so its databases run in containers.
       darwinConfigurations."mini" = mkHost [ ./hosts/mini.nix ./docker.nix ];
     };
 }
