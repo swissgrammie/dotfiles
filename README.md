@@ -26,6 +26,7 @@ Running the switch builds:
 - Java: SDKMAN with Azul Zulu JDK 21 as the default
 - Headless settings (host `mac`): restart after a power cut or freeze, never sleep, screen lock, automatic login
 - Restart settings (host `mini`): the same restart and never-sleep, but no automatic login
+- Docker (host `mini`): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
 - Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
 
 ## Prerequisites
@@ -43,6 +44,20 @@ What differs lives in one small module each under `hosts/`.
 | --- | --- | --- |
 | `mac` | the original Mac mini | Restarts after a power cut or freeze, never sleeps, logs in automatically (FileVault turned off by hand). |
 | `mini` | the new Mac mini | Restarts after a power cut or freeze, never sleeps, no automatic login. FileVault stays on, so after a restart it waits at the login window for the password. |
+
+The `mini` host also runs Docker, so databases run in containers instead of native installs.
+[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (4 CPUs, 8 GiB memory, 100 GiB disk; settings in `docker.nix`).
+A launchd agent starts it at login, so after a restart the containers come back once the user session starts.
+Published container ports answer on the Mac's `localhost`.
+Colima's own log is `~/.local/state/colima/default.log`; `colima status` shows whether it runs.
+
+Why a VM, and why Colima:
+
+- The Docker engine needs a Linux kernel, and macOS does not have one.
+  Every way of running Docker on a Mac (Docker Desktop, OrbStack, Podman, Colima) runs the engine in a small Linux VM on Apple's Virtualization framework; only the `docker` command runs on macOS itself.
+- Colima is open source and packaged in nixpkgs, with a home-manager module (`services.colima`), so the whole setup is declared in this repo and pinned by `flake.lock` like everything else.
+- It runs headless: no app window, no first-run prompts and no sign-in, so it comes up by itself after a restart.
+- Docker Desktop, the main alternative, is a GUI app installed outside Nix, and its licence requires a paid subscription for larger businesses.
 
 `./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
 
@@ -157,6 +172,7 @@ If you don't use it, just remove it from `brews` in your copy.
   Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `mac` and `mini` machines.
 - `configuration.nix` - system-level config shared by every host: macOS defaults, Homebrew.
 - `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power and login settings that differ.
+- `docker.nix` - Docker through Colima, which `flake.nix` adds to the `mini` host only.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.
