@@ -16,8 +16,8 @@
         # colima reads a missing cpu, memory, disk or runtime here as zero,
         # not as its default, so every setting of its template is spelled out.
         settings = {
-          cpu = 4;
-          memory = 8;   # GiB
+          cpu = 8;
+          memory = 16;   # GiB
           disk = 100;   # GiB, grows on demand
           arch = "host";
           runtime = "docker";

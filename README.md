@@ -49,7 +49,7 @@ What differs lives in one small module each under `hosts/`.
 | `mini` | the new Mac mini | Restarts after a power cut or freeze, never sleeps, no automatic login. FileVault stays on, so after a restart it waits at the login window for the password. |
 
 The `mini` host also runs Docker, so databases run in containers instead of native installs.
-[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (4 CPUs, 8 GiB memory, 100 GiB disk; settings in `docker.nix`).
+[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (8 CPUs, 16 GiB memory, 100 GiB disk; settings in `docker.nix`).
 A launchd agent starts it at login, so after a restart the containers come back once the user session starts.
 Published container ports answer on the Mac's `localhost`.
 Colima's own log is `~/.local/state/colima/default.log`; `colima status` shows whether it runs.
