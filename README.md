@@ -28,6 +28,7 @@ Running the switch builds:
 - Restart settings (host `mini`): the same restart and never-sleep, but no automatic login
 - Docker (host `mini`): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
 - HEY email CLI (host `mini`): `hey`, the command line and terminal app for HEY
+- COBOL development (host `mini`): .NET 10 SDK, GnuCOBOL, and shell settings for a local Heirloom release
 - Tailscale tray (host `mini`): a menu bar icon for the existing Nix Tailscale daemon, started at graphical login
 - Trello MCP server for Claude Code (host `mini`): Atlassian's remote Trello server in Claude Code's user settings, signed in once with OAuth
 - Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
@@ -75,6 +76,10 @@ On `mini`, every rebuild also makes sure Claude Code knows Atlassian's [remote T
 Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
 The server signs in with OAuth instead of a Trello API key and token, so nothing secret lives in this repo.
 Sign in once per Mac with `claude mcp login trello` (or `/mcp` inside Claude Code); Claude Code keeps that sign-in itself.
+
+On `mini`, Nix installs the .NET 10 SDK and GnuCOBOL. Nix does not install Heirloom: `HEIRLOOM_DIST` points to the existing macOS arm64 release, `ECOBOL_HOME` points to its Elastic COBOL directory, and `PATH` includes that directory's `bin/macosx/aarch64`.
+When upgrading Heirloom, update the release root in `hosts/mini.nix` if it moved, and match the version in `com.heirloomcomputing.ecd.core_26.12.11` to the new release's plugin directory. The `ecobol` entry in `PATH` follows `ECOBOL_HOME`.
+After switching, open a new terminal and check `dotnet --version`, `cobc --version`, and `command -v ecobol`.
 
 `./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
 
