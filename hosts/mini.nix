@@ -16,7 +16,11 @@ in
   system.defaults.loginwindow.autoLoginUser = user;
 
   # A function so that lib is home-manager's, which carries lib.hm.dag.
-  home-manager.users.${user} = { lib, ... }: {
+  home-manager.users.${user} = { config, lib, ... }:
+  let
+    heirloomDist = "${config.home.homeDirectory}/hsrc_work/dist/heirloom-dist-macosx-aarch64";
+    ecobolHome = "${heirloomDist}/plugins/com.heirloomcomputing.ecd.core_26.12.11/elastic_cobol";
+  in {
     # The HEY email CLI is wanted on this Mac only, so it lives here rather than
     # in home.nix, which every host shares.
     # The AWS CLI (v2). Sign in by hand with `aws sso login` or `aws configure`;
@@ -24,7 +28,18 @@ in
     home.packages = [
       (pkgs.callPackage ../pkgs/hey-cli { })
       pkgs.awscli2
+      pkgs.dotnet-sdk_10
+      # GnuCOBOL 3.2 uses C17's unprototyped function pointers; Clang defaults to C23.
+      (pkgs.gnucobol.overrideAttrs (old: {
+        env = old.env // { CFLAGS = "${old.env.CFLAGS} -std=gnu17"; };
+      }))
     ];
+
+    home.sessionVariables = {
+      HEIRLOOM_DIST = heirloomDist;
+      ECOBOL_HOME = ecobolHome;
+    };
+    home.sessionPath = [ "${ecobolHome}/bin/macosx/aarch64" ];
 
     # Claude Code's Trello MCP server: Atlassian's remote server, which signs in
     # with OAuth (`claude mcp login trello`, once per Mac), so no Trello key or
