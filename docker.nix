@@ -62,6 +62,11 @@
       };
     };
 
+    # home-manager links colima.yaml from the read-only nix store, and
+    # `colima start` writes that file before starting anything unless told not
+    # to; the login agent passes --save-config=false, this covers terminals.
+    home.sessionVariables.COLIMA_SAVE_CONFIG = "false";
+
     home.packages = [ pkgs.docker ];
     # The docker CLI finds `docker compose` only in its own plugin folders.
     home.file.".docker/cli-plugins/docker-compose".source =
