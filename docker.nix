@@ -60,6 +60,56 @@
           env = { };
         };
       };
+
+      # This profile is started manually for the isolated QEMU trial; keeping
+      # it out of launchd prevents it from affecting the default VZ guest.
+      profiles.qemu-trial = {
+        isActive = false;
+        isService = false;
+        settings = {
+          cpu = 8;
+          memory = 16;
+          disk = 100;
+          arch = "aarch64";
+          runtime = "docker";
+          modelRunner = "docker";
+          hostname = null;
+          kubernetes = {
+            enabled = false;
+            version = "v1.35.0+k3s1";
+            k3sArgs = [ "--disable=traefik" ];
+            port = 0;
+          };
+          autoActivate = false;
+          network = {
+            address = false;
+            mode = "shared";
+            interface = "en0";
+            preferredRoute = false;
+            dns = [ ];
+            dnsHosts."host.docker.internal" = "host.lima.internal";
+            hostAddresses = false;
+            gatewayAddress = "192.168.5.2";
+          };
+          forwardAgent = false;
+          docker = { };
+          vmType = "qemu";
+          rosetta = false;
+          portForwarder = "ssh";
+          binfmt = true;
+          nestedVirtualization = false;
+          mountType = "sshfs";
+          mountInotify = false;
+          cpuType = "host";
+          provision = [ ];
+          sshConfig = true;
+          sshPort = 0;
+          mounts = [ ];
+          diskImage = "";
+          rootDisk = 20;
+          env = { };
+        };
+      };
     };
 
     # home-manager links colima.yaml from the read-only nix store, and
