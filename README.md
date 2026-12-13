@@ -54,6 +54,7 @@ The `mini` host also runs Docker, so databases run in containers instead of nati
 A launchd agent starts it at login, so after a restart the containers come back once the user session starts.
 Published container ports answer on the Mac's `localhost`.
 Colima's own log is `~/.local/state/colima/default.log`; `colima status` shows whether it runs.
+The `qemu-trial` profile in `docker.nix` is a separate ARM64 QEMU VM with its own data directory; it has no launch agent and does not select its Docker context automatically. Start it explicitly with `colima start qemu-trial`, use `docker --context colima-qemu-trial ...`, and stop it with `colima stop qemu-trial` when the trial ends. Its first start creates its own fresh disks; do not point it at the default profile's data.
 
 Why a VM, and why Colima:
 
