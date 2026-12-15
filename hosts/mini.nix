@@ -15,6 +15,28 @@ in
   power.sleep.computer = "never";
   system.defaults.loginwindow.autoLoginUser = user;
 
+  # The GitLab Runner module names each service after networking.hostName, so
+  # it must be set. This is the name the Mac already reports as its host name.
+  networking.hostName = "mac-mini-m1";
+
+  # GitLab Runner for the Heirloom jobs (tree-sitter-syncsort, jcl-treesitter).
+  # One shell-executor service with no tags here: glrt- runner tokens refuse
+  # --tag-list at registration, so the tag heirloom-macos-arm64 is set on the
+  # runner's record in GitLab. The registration file holds CI_SERVER_URL and
+  # CI_SERVER_TOKEN and lives outside this repo; the daemon runs as the
+  # gitlab-runner user, so that user must be able to read it (mode 0600).
+  # The job PATH starts with /usr/bin, where the Xcode command line tools live.
+  services.gitlab-runner = {
+    enable = true;
+    services.macos-shell = {
+      executor = "shell";
+      registrationConfigFile = "/var/lib/gitlab-runner/registration.env";
+      tagList = [ ];
+      runUntagged = false;
+      environmentVariables.PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/nix/var/nix/profiles/default/bin";
+    };
+  };
+
   # A function so that lib is home-manager's, which carries lib.hm.dag.
   home-manager.users.${user} = { config, lib, ... }:
   let
