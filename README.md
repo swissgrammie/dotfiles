@@ -50,16 +50,18 @@ What differs lives in one small module each under `hosts/`.
 | `mini` | the new Mac mini | Restarts after a power cut or freeze, never sleeps, no automatic login. FileVault stays on, so after a restart it waits at the login window for the password. |
 
 The `mini` host also runs Docker, so databases run in containers instead of native installs.
-[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (8 CPUs, 16 GiB memory, 100 GiB disk; size is set in `docker.nix`; the config file is read-only, so change it there, rebuild, then run `colima restart`).
+[Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (8 CPUs, 16 GiB memory, 100 GiB disk; size is set in `docker.nix`; the config file is read-only, so change it there, rebuild, then run `colima restart qemu-trial`).
 A launchd agent starts it at login, so after a restart the containers come back once the user session starts.
 Published container ports answer on the Mac's `localhost`.
-Colima's own log is `~/.local/state/colima/default.log`; `colima status` shows whether it runs.
-The `qemu-trial` profile in `docker.nix` is a separate ARM64 QEMU VM with its own data directory; it has no launch agent and does not select its Docker context automatically. Start it explicitly with `colima start qemu-trial`, use `docker --context colima-qemu-trial ...`, and stop it with `colima stop qemu-trial` when the trial ends. Its first start creates its own fresh disks; do not point it at the default profile's data.
+Colima's own log is `~/.local/state/colima/qemu-trial.log`; `colima status qemu-trial` shows whether it runs.
+The `qemu-trial` profile is the selected Docker context, login service, and default for Colima commands in new login sessions. It uses an ARM64 QEMU VM with its own disk; the older `default` VZ profile and its data remain separate and are not started at login. The home directory is mounted read-only in QEMU, so bind mounts there cannot write back to the host. Docker named volumes remain writable inside the VM. The two profiles do not share containers, images, or volumes; existing VZ services and data do not automatically appear in QEMU.
+
+Switching an existing machine requires a coordinated cutover: wait for Docker workloads to finish, preserve the VZ profile and its disks, apply Home Manager, start `qemu-trial`, and check plain `docker info`. Do not delete either profile or point QEMU at the VZ disk. To return to VZ, stop QEMU, restore the previous Home Manager generation and start `default`; verify `docker info` before resuming workloads.
 
 Why a VM, and why Colima:
 
 - The Docker engine needs a Linux kernel, and macOS does not have one.
-  Every way of running Docker on a Mac (Docker Desktop, OrbStack, Podman, Colima) runs the engine in a small Linux VM on Apple's Virtualization framework; only the `docker` command runs on macOS itself.
+  Docker on a Mac runs the engine in a small Linux VM; only the `docker` command runs on macOS itself. Colima can use QEMU or Apple's Virtualization framework.
 - Colima is open source and packaged in nixpkgs, with a home-manager module (`services.colima`), so the whole setup is declared in this repo and pinned by `flake.lock` like everything else.
 - It runs headless: no app window, no first-run prompts and no sign-in, so it comes up by itself after a restart.
 - Docker Desktop, the main alternative, is a GUI app installed outside Nix, and its licence requires a paid subscription for larger businesses.

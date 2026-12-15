@@ -11,8 +11,8 @@
     services.colima = {
       enable = true;
       profiles.default = {
-        isActive = true;   # makes `colima` the current docker context
-        isService = true;
+        isActive = false;
+        isService = false;
         # colima reads a missing cpu, memory, disk or runtime here as zero,
         # not as its default, so every setting of its template is spelled out.
         settings = {
@@ -61,11 +61,10 @@
         };
       };
 
-      # This profile is started manually for the isolated QEMU trial; keeping
-      # it out of launchd prevents it from affecting the default VZ guest.
+      # Keep the trial profile's separate disk while making it the login service.
       profiles.qemu-trial = {
-        isActive = false;
-        isService = false;
+        isActive = true;
+        isService = true;
         settings = {
           cpu = 8;
           memory = 16;
@@ -80,7 +79,7 @@
             k3sArgs = [ "--disable=traefik" ];
             port = 0;
           };
-          autoActivate = false;
+          autoActivate = true;
           network = {
             address = false;
             mode = "shared";
@@ -104,7 +103,8 @@
           provision = [ ];
           sshConfig = true;
           sshPort = 0;
-          mounts = [ ];
+          # An empty list makes Colima mount the entire home directory writable.
+          mounts = [ { location = "~"; writable = false; } ];
           diskImage = "";
           rootDisk = 20;
           env = { };
@@ -115,7 +115,10 @@
     # home-manager links colima.yaml from the read-only nix store, and
     # `colima start` writes that file before starting anything unless told not
     # to; the login agent passes --save-config=false, this covers terminals.
-    home.sessionVariables.COLIMA_SAVE_CONFIG = "false";
+    home.sessionVariables = {
+      COLIMA_SAVE_CONFIG = "false";
+      COLIMA_PROFILE = "qemu-trial";
+    };
 
     home.packages = [ pkgs.docker ];
     # The docker CLI finds `docker compose` only in its own plugin folders.
