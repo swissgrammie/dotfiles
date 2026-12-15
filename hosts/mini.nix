@@ -37,6 +37,14 @@ in
     };
   };
 
+  # The runner module declares the gitlab-runner user and group (uid and gid
+  # 532), but nix-darwin only creates users and groups named in these lists;
+  # without them the daemon is loaded as a user that does not exist and never
+  # starts. Being listed also means nix-darwin deletes them again if the runner
+  # is removed from this file while the names stay here.
+  users.knownUsers = [ "gitlab-runner" ];
+  users.knownGroups = [ "gitlab-runner" ];
+
   # A function so that lib is home-manager's, which carries lib.hm.dag.
   home-manager.users.${user} = { config, lib, ... }:
   let
