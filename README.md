@@ -24,14 +24,14 @@ Running the switch builds:
 - Status bar (sketchybar)
 - Agent configs (Claude, Codex, opencode all share one AGENTS.md), the Claude hook script and the npm tools the hooks call
 - Java: SDKMAN with Azul Zulu JDK 21 as the default
-- Headless settings (host `mac`): restart after a power cut or freeze, never sleep, screen lock, automatic login
-- Restart settings (host `mini`): the same restart and never-sleep, but no automatic login
-- Docker (host `mini`): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
-- HEY email CLI (host `mini`): `hey`, the command line and terminal app for HEY
-- COBOL development (host `mini`): .NET 10 SDK, GnuCOBOL, and shell settings for a local Heirloom release
-- Tailscale tray (host `mini`): a menu bar icon for the existing Nix Tailscale daemon, started at graphical login
-- Trello MCP server for Claude Code (host `mini`): Atlassian's remote Trello server in Claude Code's user settings, signed in once with OAuth
-- Two hosts, `mac` and `mini`, built from the same shared config (see "Hosts")
+- Restart settings (both Macs): restart after a power cut or freeze, never sleep, and log in automatically
+- Docker (both Macs): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
+- HEY email CLI (both Macs): `hey`, the command line and terminal app for HEY
+- COBOL development (both Macs): .NET 10 SDK, GnuCOBOL, and shell settings for a local Heirloom release
+- Tailscale tray (both Macs): a menu bar icon for the existing Nix Tailscale daemon, started at graphical login
+- Trello MCP server for Claude Code (both Macs): Atlassian's remote Trello server in Claude Code's user settings, signed in once with OAuth
+- GitLab Runner (host `mac-mini-m1`): a shell-executor service for the Heirloom CI jobs
+- Two hosts, `Grahams-big-Mini` and `mac-mini-m1`, each named after its Mac's own LocalHostName and built from the same shared config (see "Hosts")
 
 ## Prerequisites
 
@@ -44,12 +44,16 @@ Running the switch builds:
 `flake.nix` builds two Macs from the same `configuration.nix` and `home.nix`.
 What differs lives in one small module each under `hosts/`.
 
-| Host | Machine | Power and login |
+| Host | Machine | Modules |
 | --- | --- | --- |
-| `mac` | the original Mac mini | Restarts after a power cut or freeze, never sleeps, logs in automatically (FileVault turned off by hand). |
-| `mini` | the new Mac mini | Restarts after a power cut or freeze, never sleeps, no automatic login. FileVault stays on, so after a restart it waits at the login window for the password. |
+| `Grahams-big-Mini` | the new Mac mini (M5 Pro) | `hosts/mini.nix`, `docker.nix` |
+| `mac-mini-m1` | the original Mac mini (M1) | `hosts/mini.nix`, `hosts/gitlab-runner.nix`, `docker.nix` |
 
-The `mini` host also runs Docker, so databases run in containers instead of native installs.
+Both restart after a power cut or freeze, never sleep, and log in automatically.
+`mac-mini-m1` also runs the GitLab Runner (`hosts/gitlab-runner.nix`) and sets its host name.
+Each host is named after the Mac's own LocalHostName (`scutil --get LocalHostName`), so a rebuild with no argument applies that Mac's own configuration and never another's.
+
+Both hosts also run Docker, so databases run in containers instead of native installs.
 [Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (8 CPUs, 16 GiB memory, 100 GiB disk; size is set in `docker.nix`; the config file is read-only, so change it there, rebuild, then run `colima restart qemu-trial`).
 A launchd agent starts it at login, so after a restart the containers come back once the user session starts.
 Published container ports answer on the Mac's `localhost`.
@@ -66,29 +70,30 @@ Why a VM, and why Colima:
 - It runs headless: no app window, no first-run prompts and no sign-in, so it comes up by itself after a restart.
 - Docker Desktop, the main alternative, is a GUI app installed outside Nix, and its licence requires a paid subscription for larger businesses.
 
-The `mini` host also has the [HEY CLI](https://github.com/basecamp/hey-cli) (`hey`), Basecamp's command line and terminal app for HEY email.
+Both hosts also have the [HEY CLI](https://github.com/basecamp/hey-cli) (`hey`), Basecamp's command line and terminal app for HEY email.
 nixpkgs has no package for it (its `hey` is an unrelated HTTP load tester), so `pkgs/hey-cli` installs the signed macOS binary from the official GitHub release, pinned by version and hash.
 Sign in once with `hey auth login`: it opens the browser and keeps the sign-in in the macOS login keychain, never in this repo.
 `hey upgrade` will not change a binary in the Nix store; to upgrade, bump the version and the two hashes in `pkgs/hey-cli/default.nix`.
 
-On `mini`, a user launch agent also starts Tailscale’s lightweight tray at graphical login. If the macOS menu bar is hidden, reveal it to see the icon.
+On both hosts, a user launch agent also starts Tailscale’s lightweight tray at graphical login. If the macOS menu bar is hidden, reveal it to see the icon.
 The tray talks to the same `tailscaled` socket as the CLI; it does not install the standalone Tailscale app, start another VPN, or change daemon permissions.
 Tailscale does not officially support this tray on macOS, so features such as desktop notifications may be missing.
 
-On `mini`, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
+On both hosts, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
 Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
 The server signs in with OAuth instead of a Trello API key and token, so nothing secret lives in this repo.
 Sign in once per Mac with `claude mcp login trello` (or `/mcp` inside Claude Code); Claude Code keeps that sign-in itself.
 
-On `mini`, Nix installs the .NET 10 SDK and GnuCOBOL. Nix does not install Heirloom: `HEIRLOOM_DIST` points to the existing macOS arm64 release, `ECOBOL_HOME` points to its Elastic COBOL directory, and `PATH` includes that directory's `bin/macosx/aarch64`.
+On both hosts, Nix installs the .NET 10 SDK and GnuCOBOL. Nix does not install Heirloom: `HEIRLOOM_DIST` points to the existing macOS arm64 release, `ECOBOL_HOME` points to its Elastic COBOL directory, and `PATH` includes that directory's `bin/macosx/aarch64`.
 When upgrading Heirloom, update the release root in `hosts/mini.nix` if it moved, and match the version in `com.heirloomcomputing.ecd.core_26.12.11` to the new release's plugin directory. The `ecobol` entry in `PATH` follows `ECOBOL_HOME`.
 After switching, open a new terminal and check `dotnet --version`, `cobc --version`, and `command -v ecobol`.
 
-`./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to `mac`:
+`./bootstrap.sh` and `./rebuild.sh` take the host as an optional argument and default to this Mac's LocalHostName (`scutil --get LocalHostName`):
 
 ```sh
-./bootstrap.sh mini   # first build on the new Mac mini
-./rebuild.sh mini     # every later change
+./bootstrap.sh        # first build on this Mac
+./rebuild.sh          # every later change
+./rebuild.sh mac-mini-m1   # name a host explicitly
 ```
 
 ## Fresh-machine setup
@@ -125,11 +130,11 @@ Once Nix is installed (`bootstrap.sh` step 1 handles that), you can check that t
 
 ```sh
 nix flake check --no-build
-nix build .#darwinConfigurations.mac.system --dry-run
-nix build .#darwinConfigurations.mini.system --dry-run
+nix build .#darwinConfigurations.Grahams-big-Mini.system --dry-run
+nix build .#darwinConfigurations.mac-mini-m1.system --dry-run
 ```
 
-If you renamed the host label in "Make it yours", substitute your label for `mac` and `mini` in these commands.
+If you renamed the host label in "Make it yours", substitute your labels for `Grahams-big-Mini` and `mac-mini-m1` in these commands.
 
 ## Daily use
 
@@ -149,8 +154,8 @@ If you clone it, review these before you run `bootstrap.sh`:
 
 - **Username**: run `./bootstrap.sh` (it detects your macOS username and offers to set it) OR change the single `user = "graham"` line in `flake.nix`.
   Everything else (`configuration.nix`, `home.nix`, home directory paths) is threaded from that one variable.
-- **Host labels** `"mac"` and `"mini"`: the `darwinConfigurations` names in `flake.nix`.
-  Pass the one you want to `./bootstrap.sh` and `./rebuild.sh` (default `mac`).
+- **Host labels** `"Grahams-big-Mini"` and `"mac-mini-m1"`: the `darwinConfigurations` names in `flake.nix`, one per Mac's LocalHostName.
+  Rename them to your Mac's `scutil --get LocalHostName`, or pass one to `./bootstrap.sh` and `./rebuild.sh` (default: this Mac's LocalHostName).
   Delete the host you do not need, together with its file under `hosts/`.
 - **CPU architecture**, `hostPlatform` in `configuration.nix` (see Prerequisites above).
 
@@ -173,7 +178,7 @@ That means every time you switch, Homebrew removes any package or cask on your m
 If you already have Homebrew stuff installed that isn't in that list, the first switch will uninstall it.
 Read through `brews` and `casks` before you run `bootstrap.sh` or `rebuild.sh` for the first time, and add anything you want to keep.
 
-**Headless Mac (`mac`):** the config declares restart after power failure or freeze, no sleep and a screen lock.
+**Headless Macs:** the config declares restart after power failure or freeze, no sleep and a screen lock.
 Two steps need your login password, so they are not in this repo: turn FileVault off (System Settings, Privacy & Security) and set Users & Groups, Automatically log in as (your user).
 Both lower security: anyone who takes the Mac can read its files, and anyone at the keyboard gets the session until the screen locks.
 
@@ -194,11 +199,11 @@ If you don't use it, just remove it from `brews` in your copy.
 ## Repo tour
 
 - `flake.nix` - the entry point.
-  Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `mac` and `mini` machines.
+  Wires up nixpkgs, nix-darwin, home-manager, and nix-homebrew, and declares the `Grahams-big-Mini` and `mac-mini-m1` machines.
 - `configuration.nix` - system-level config shared by every host: macOS defaults, Homebrew.
-- `hosts/` - one module per host (`mac.nix`, `mini.nix`) with the power, login and package settings that differ.
-- `docker.nix` - Docker through Colima, which `flake.nix` adds to the `mini` host only.
-- `pkgs/` - packages nixpkgs does not have, built from their published releases: `dsh`, and `hey-cli` for the `mini` host.
+- `hosts/` - `mini.nix` holds the power, login and package settings both Macs share; `gitlab-runner.nix` adds the GitLab Runner and host name for `mac-mini-m1`.
+- `docker.nix` - Docker through Colima, which `flake.nix` adds to both hosts.
+- `pkgs/` - packages nixpkgs does not have, built from their published releases: `dsh`, and `hey-cli` for both hosts.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.

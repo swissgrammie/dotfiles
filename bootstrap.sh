@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Takes a fresh Mac from nothing to a built nix-darwin config.
 # Run this once. After it finishes, use ./rebuild.sh for every later change.
-# Usage: ./bootstrap.sh [host]   (host is a darwinConfigurations name in flake.nix: mac or mini; default mac)
+# Usage: ./bootstrap.sh [host]   (a darwinConfigurations name in flake.nix; default: this Mac's LocalHostName)
 set -euo pipefail
 
-HOST="${1:-mac}"
+HOST="${1:-$(scutil --get LocalHostName)}"
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 

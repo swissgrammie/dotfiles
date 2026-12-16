@@ -16,6 +16,7 @@ in
     jq        # json on the command line
     lazygit
     gh        # GitHub CLI
+    gnupg
     jujutsu   # Git-compatible DVCS
     jjui      # TUI for jujutsu
     neovim

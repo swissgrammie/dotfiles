@@ -61,10 +61,12 @@
       };
     in
     {
-      # The original Mac mini: headless, FileVault off, automatic login.
-      darwinConfigurations."mac" = mkHost [ ./hosts/mac.nix ];
-      # The new Mac mini: restarts by itself but keeps FileVault and the login wall.
-      # It also runs Docker (docker.nix), so its databases run in containers.
-      darwinConfigurations."mini" = mkHost [ ./hosts/mini.nix ./docker.nix ];
+      # Each configuration is named after its Mac's own LocalHostName
+      # (scutil --get LocalHostName), so darwin-rebuild and rebuild.sh pick the
+      # right one by themselves and no one types a host name.
+      # The new Mac mini (M5 Pro): Docker through Colima and the Heirloom tools.
+      darwinConfigurations."Grahams-big-Mini" = mkHost [ ./hosts/mini.nix ./docker.nix ];
+      # The original Mac mini (M1): the same, plus the GitLab runner.
+      darwinConfigurations."mac-mini-m1" = mkHost [ ./hosts/mini.nix ./hosts/gitlab-runner.nix ./docker.nix ];
     };
 }
