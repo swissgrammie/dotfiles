@@ -6,7 +6,8 @@
   home-manager.users.${user} = {
     # Home Manager's service is a launchd agent in the user session, so it runs
     # as this user, starts at login and restarts if it crashes. The web page is
-    # at http://127.0.0.1:8384 (loopback only).
+    # at http://127.0.0.1:8384. It has no password until one is set in the page
+    # (see the README); containers in the Docker VM can reach host loopback.
     services.syncthing = {
       enable = true;
 

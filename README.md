@@ -54,7 +54,8 @@ Both restart after a power cut or freeze, never sleep, and log in automatically.
 `mac-mini-m1` also runs the GitLab Runner (`hosts/gitlab-runner.nix`) and sets its host name.
 Each host is named after the Mac's own LocalHostName (`scutil --get LocalHostName`), so a rebuild with no argument applies that Mac's own configuration and never another's.
 
-`Grahams-big-Mini` also runs [Syncthing](https://syncthing.net) (`hosts/syncthing.nix`) as a launchd agent in the user session, so it runs as the logged-in user, starts at login and restarts if it crashes. Its web page is at `http://127.0.0.1:8384`.
+`Grahams-big-Mini` also runs [Syncthing](https://syncthing.net) (`hosts/syncthing.nix`) as a launchd agent in the user session, so it runs as the logged-in user, starts at login and restarts if it crashes. Its web page is at `http://127.0.0.1:8384`, on this Mac's loopback, but Docker containers on this host can reach it too (through `host.docker.internal`), and it starts with no user name or password.
+On first open, set one under Actions > Settings > GUI (GUI Authentication User and Password); rebuilds leave it alone because nothing declares the GUI.
 It has no devices and no folders yet; add the teammate's device and the logbook folder in the web page when the trial starts, and rebuilds leave them alone.
 The public lookup (global discovery) and relay servers are at their defaults, so those servers see this Mac's address but never file contents, which Syncthing encrypts in transit.
 To keep traffic on the local network or Tailscale only, untick Global Discovery, Enable Relaying and Enable NAT traversal in the web page under Actions > Settings > Connections (the last one stops contact with public STUN servers), then add the teammate's device by its Tailscale address, such as `tcp://100.x.y.z:22000`, instead of `dynamic`.
