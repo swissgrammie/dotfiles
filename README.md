@@ -31,6 +31,7 @@ Running the switch builds:
 - Tailscale tray (both Macs): a menu bar icon for the existing Nix Tailscale daemon, started at graphical login
 - Trello MCP server for Claude Code (both Macs): Atlassian's remote Trello server in Claude Code's user settings, signed in once with OAuth
 - GitLab Runner (host `mac-mini-m1`): a shell-executor service for the Heirloom CI jobs
+- Syncthing (host `Grahams-big-Mini`): a background service that carries sealed gurgeh logbook files to one teammate's computer; no folder is shared yet
 - Two hosts, `Grahams-big-Mini` and `mac-mini-m1`, each named after its Mac's own LocalHostName and built from the same shared config (see "Hosts")
 
 ## Prerequisites
@@ -46,12 +47,17 @@ What differs lives in one small module each under `hosts/`.
 
 | Host | Machine | Modules |
 | --- | --- | --- |
-| `Grahams-big-Mini` | the new Mac mini (M5 Pro) | `hosts/mini.nix`, `docker.nix` |
+| `Grahams-big-Mini` | the new Mac mini (M5 Pro) | `hosts/mini.nix`, `hosts/syncthing.nix`, `docker.nix` |
 | `mac-mini-m1` | the original Mac mini (M1) | `hosts/mini.nix`, `hosts/gitlab-runner.nix`, `docker.nix` |
 
 Both restart after a power cut or freeze, never sleep, and log in automatically.
 `mac-mini-m1` also runs the GitLab Runner (`hosts/gitlab-runner.nix`) and sets its host name.
 Each host is named after the Mac's own LocalHostName (`scutil --get LocalHostName`), so a rebuild with no argument applies that Mac's own configuration and never another's.
+
+`Grahams-big-Mini` also runs [Syncthing](https://syncthing.net) (`hosts/syncthing.nix`) as a launchd agent in the user session, so it runs as the logged-in user, starts at login and restarts if it stops. Its web page is at `http://127.0.0.1:8384`.
+It has no devices and no folders yet; add the teammate's device and the logbook folder in the web page when the trial starts, and rebuilds leave them alone.
+The public lookup (global discovery) and relay servers are at their defaults, so those servers see this Mac's address but never file contents, which Syncthing encrypts in transit.
+To keep traffic on the local network or Tailscale only, set `globalAnnounceEnabled` and `relaysEnabled` to `false` in `hosts/syncthing.nix` and rebuild (or untick Global Discovery and Enable Relaying in Actions > Settings > Connections), then add the teammate's device by its Tailscale address, such as `tcp://100.x.y.z:22000`, instead of `dynamic`.
 
 Both hosts also run Docker, so databases run in containers instead of native installs.
 [Colima](https://github.com/abiosoft/colima) runs the Docker engine in a Linux VM (8 CPUs, 16 GiB memory, 100 GiB disk; size is set in `docker.nix`; the config file is read-only, so change it there, rebuild, then run `colima restart qemu-trial`).
