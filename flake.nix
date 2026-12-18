@@ -65,7 +65,7 @@
       # (scutil --get LocalHostName), so darwin-rebuild and rebuild.sh pick the
       # right one by themselves and no one types a host name.
       # The new Mac mini (M5 Pro): Docker through Colima and the Heirloom tools,
-      # plus Syncthing for the gurgeh logbook trial.
+      # plus Syncthing for the logbook trial.
       darwinConfigurations."Grahams-big-Mini" = mkHost [ ./hosts/mini.nix ./hosts/syncthing.nix ./docker.nix ];
       # The original Mac mini (M1): the same, plus the GitLab runner.
       darwinConfigurations."mac-mini-m1" = mkHost [ ./hosts/mini.nix ./hosts/gitlab-runner.nix ./docker.nix ];
