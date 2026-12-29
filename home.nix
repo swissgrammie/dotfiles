@@ -49,6 +49,11 @@ in
   fonts.fontconfig.enable = true;
   home.sessionVariables.EDITOR = "nvim";
 
+  programs.claude-code = {
+    enable = true;
+    package = pkgs.callPackage ./pkgs/claude-code { };
+  };
+
   # SDKMAN lives in ~/.sdkman (mutable), installed on first
   # activation. rcupdate=false because home-manager owns .zshrc; the init
   # line is in programs.zsh below. SDKMAN drops old JDK builds from its

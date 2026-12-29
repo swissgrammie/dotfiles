@@ -47,10 +47,9 @@ in
     # cannot be a home-manager link; this step sets it through Claude Code's CLI
     # only when it is missing or differs, so a rebuild leaves the signed-in entry
     # alone.
-    # Homebrew's activation, which installs the claude-code cask, runs first.
     # A failure is reported but never breaks the rebuild.
     home.activation.addTrelloMcp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      claude=/opt/homebrew/bin/claude
+      claude=${lib.getExe config.programs.claude-code.finalPackage}
       jq=${lib.getExe pkgs.jq}
       settings="$HOME/.claude.json"
       want='{"type":"http","url":"https://mcp.trello.com/v1"}'
