@@ -69,5 +69,18 @@
       darwinConfigurations."Grahams-big-Mini" = mkHost [ ./hosts/mini.nix ./hosts/syncthing.nix ./docker.nix ];
       # The original Mac mini (M1): the same, plus the GitLab runner.
       darwinConfigurations."mac-mini-m1" = mkHost [ ./hosts/mini.nix ./hosts/gitlab-runner.nix ./docker.nix ];
+
+      # heirloomx-smoke-2 runs Ubuntu without Nix, so a Mac builds and pushes
+      # its pinned Claude Code over SSH.
+      apps.${system} = nixpkgs.lib.listToAttrs (map
+        (action: {
+          name = "${action}-claude-smoke";
+          value = {
+            type = "app";
+            program = nixpkgs.lib.getExe (nixpkgs.legacyPackages.${system}.callPackage ./pkgs/claude-code/deploy-linux.nix { inherit action; });
+            meta.description = "${action} the pinned Claude Code on heirloomx-smoke-2";
+          };
+        })
+        [ "deploy" "rollback" ]);
     };
 }

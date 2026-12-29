@@ -87,7 +87,46 @@ On both hosts, a user launch agent also starts Tailscale’s lightweight tray at
 The tray talks to the same `tailscaled` socket as the CLI; it does not install the standalone Tailscale app, start another VPN, or change daemon permissions.
 Tailscale does not officially support this tray on macOS, so features such as desktop notifications may be missing.
 
-Both Macs get Claude Code from Nix. To update it, use the version and macOS checksums from Anthropic's release manifest in `pkgs/claude-code/default.nix`. The first rebuild removes any old Claude Code Homebrew cask without zapping its settings. The separate Claude desktop app stays in Homebrew.
+Both Macs get Claude Code from Nix. To update it, use the version and the macOS and Linux x64 checksums from Anthropic's release manifest in `pkgs/claude-code/manifest.nix`. The first rebuild removes any old Claude Code Homebrew cask without zapping its settings. The separate Claude desktop app stays in Homebrew.
+
+The Ubuntu host `heirloomx-smoke-2` has no Nix, so a Mac pushes the same pinned release to it over SSH, with no administrator rights and no restart:
+
+```sh
+nix run .#deploy-claude-smoke    # stage, check and switch
+nix run .#rollback-claude-smoke  # back to the link from before this deployment
+```
+
+It puts the binary in `~/.local/share/claude-pinned/` and replaces only `~/.local/bin/claude` with a script that runs it with background updates off.
+Claude Code already running keeps running; new launches use the pinned release.
+The native link and binary from before the current managed deployment are kept, and a rollback checks that they run before and after switching back.
+
+Before a deploy, on the host, record what the launcher is, without printing a script's contents, and the PID and start time of each of your running Claude processes, without their arguments:
+
+```sh
+l=~/.local/bin/claude; if [ -L $l ]; then readlink $l; elif [ -f $l ]; then sha256sum $l; else stat -c %F $l; fi
+```
+
+```sh
+for p in /proc/[0-9]*; do case $(readlink "$p/exe" 2>/dev/null) in */claude/versions/*|*/claude-pinned/*|*/claude-code/bin/*) ps -o pid=,lstart= -p "${p#/proc/}";; esac; done
+```
+
+Take both again afterwards.
+A process is shown to have survived only by the same PID and start time, or by separate confirmation that it finished normally; one that disappeared for an unknown reason is unproven.
+
+If the deploy fails or its SSH result is lost, read the launcher again before doing anything else; if it still matches the record, leave it alone.
+Run the rollback only when a later check fails (version, processes, or the models the account lists and answers with) and all of these hold:
+
+- The record was a native link.
+- The launcher is now exactly the managed one for the new release, which this prints `managed` for, with the release from `pkgs/claude-code/manifest.nix` as `v`:
+
+  ```sh
+  l=~/.local/bin/claude v=2.1.358; [ -f $l ] && [ ! -L $l ] && printf '#!/bin/sh\n# Managed by deploy-claude-smoke in dotfiles.\nexport DISABLE_AUTOUPDATER=1\nexec "%s" "$@"\n' $HOME/.local/share/claude-pinned/$v/claude | cmp -s - $l && echo managed
+  ```
+
+- `readlink ~/.local/share/claude-pinned/previous` ends in the recorded link's release.
+
+Anything else is someone's or the native updater's change: leave it and report it.
+After a rollback, confirm that `readlink ~/.local/bin/claude` matches the record and `~/.local/bin/claude --version` shows that release, and stop no process.
 
 On both hosts, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
 Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
