@@ -34,10 +34,38 @@ cleanup() {
   rm -rf ${stage:+"$stage"} ${partial:+"$partial"}
 }
 
+# The one record of what a switch replaces; its backup and its restore both come from it.
+snapshot_launcher() {
+  cp -P "$launcher" "$stage/before"
+  # Anything else at the launcher path was put there by someone and is not ours to replace.
+  [[ $(readlink "$stage/before") == "$HOME"/.local/share/claude/versions/* ]] ||
+    grep -qxF "$marker" "$stage/before" ||
+    fail "unexpected launcher at $launcher; launcher unchanged"
+}
+
+unmoved() {
+  if [[ -L $stage/before ]]; then
+    [[ $(readlink "$launcher") == "$(readlink "$stage/before")" ]]
+  else
+    [[ ! -L $launcher ]] && cmp -s "$launcher" "$stage/before"
+  fi
+}
+
+# The backup's name is its release, so one rename publishes link and binary together.
+save_backup() {
+  local target
+  target=$(readlink "$stage/before")
+  mkdir -p "$root/saved"
+  ln -f "$target" "$root/saved/${target##*/}"
+  ln -s "saved/${target##*/}" "$stage/previous"
+  mv -T "$stage/previous" "$root/previous"
+}
+
 # Renames $stage/next over the launcher only if it runs release $1, before and after.
 switch_launcher() {
   runs "$stage/next" "$1" || fail "release $1 does not run; launcher unchanged"
-  cp -P "$launcher" "$stage/before"
+  unmoved || fail "the launcher changed during this run; left as it is"
+  [[ $action != deploy || ! -L $stage/before ]] || save_backup
   swapped=1
   mv -T "$stage/next" "$launcher"
   runs "$launcher" "$1" || fail "release $1 does not run from $launcher"
@@ -48,15 +76,11 @@ mkdir -p "$root"
 exec 9>"$root/lock"
 flock -n 9 || fail "another deploy or rollback is running; nothing changed"
 
-# Anything else at the launcher path was put there by someone and is not ours to replace.
-[[ $(readlink "$launcher") == "$HOME"/.local/share/claude/versions/* ]] ||
-  grep -qxF "$marker" "$launcher" ||
-  fail "unexpected launcher at $launcher; nothing changed"
-
 trap cleanup EXIT
 stage=$(mktemp -d "$launcher.XXXXXX")
 
 if [[ $action == rollback ]]; then
+  snapshot_launcher
   saved=$(readlink "$root/previous") || fail "no earlier launcher was saved"
   release=${saved##*/}
   target=$HOME/.local/share/claude/versions/$release
@@ -84,15 +108,7 @@ else
 fi
 runs "$pinned" "$version" || fail "release $version does not run; launcher unchanged"
 
-if [[ -L $launcher ]]; then
-  # The backup's name is its release, so one rename publishes link and binary together.
-  target=$(readlink "$launcher")
-  release=${target##*/}
-  mkdir -p "$root/saved"
-  ln -f "$target" "$root/saved/$release"
-  ln -s "saved/$release" "$stage/previous"
-  mv -T "$stage/previous" "$root/previous"
-fi
+snapshot_launcher
 
 printf '#!/bin/sh\n%s\nexport DISABLE_AUTOUPDATER=1\nexec "%s" "$@"\n' "$marker" "$pinned" >"$stage/next"
 chmod 755 "$stage/next"

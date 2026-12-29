@@ -5,7 +5,11 @@ set -euo pipefail
 
 deploy="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/pkgs/claude-code/deploy-linux.sh"
 test_dir=$(mktemp -d)
-trap 'rm -rf "$test_dir"' EXIT
+cleanup() {
+  [[ ! -f $test_dir/children ]] || xargs kill <"$test_dir/children" 2>/dev/null || true
+  rm -rf "$test_dir"
+}
+trap cleanup EXIT
 export HOME=$test_dir/home
 launcher=$HOME/.local/bin/claude
 old=$HOME/.local/share/claude/versions/2.1.333
@@ -33,11 +37,19 @@ refuses deploy 2.1.358 "$broken_sum" <"$test_dir/broken"
 [[ $(readlink "$launcher") == "$old" ]]
 
 # Answers the first two checks, then hangs once in place and leaves a child behind.
-printf '#!/bin/sh\nsleep 20 >/dev/null 2>&1 &\necho >>%q\n[ "$(wc -l <%q)" -lt 3 ] || sleep 20\necho "2.1.358 (Claude Code)"\n' \
-  "$test_dir/hangs" "$test_dir/hangs" >"$test_dir/wedged"
+printf '#!/bin/sh\nsleep 20 >/dev/null 2>&1 &\necho $! >>%q\necho >>%q\n[ "$(wc -l <%q)" -lt 3 ] || sleep 20\necho "2.1.358 (Claude Code)"\n' \
+  "$test_dir/children" "$test_dir/hangs" "$test_dir/hangs" >"$test_dir/wedged"
 wedged_sum=$(sha256sum "$test_dir/wedged" | cut -d' ' -f1)
 CLAUDE_PROBE_SECONDS=1 refuses deploy 2.1.358 "$wedged_sum" <"$test_dir/wedged"
 [[ $(readlink "$launcher") == "$old" ]]
+
+# The native updater moves its link while the new release is being checked.
+printf '#!/bin/sh\necho >>%q\n[ "$(wc -l <%q)" -ne 2 ] || ln -sfn %q %q\necho "2.1.358 (Claude Code)"\n' \
+  "$test_dir/moves" "$test_dir/moves" "$old-newer" "$launcher" >"$test_dir/moving"
+moving_sum=$(sha256sum "$test_dir/moving" | cut -d' ' -f1)
+refuses deploy 2.1.358 "$moving_sum" <"$test_dir/moving"
+[[ $(readlink "$launcher") == "$old-newer" ]]
+ln -sfn "$old" "$launcher"
 
 flock -n "$HOME/.local/share/claude-pinned/lock" true
 flock "$HOME/.local/share/claude-pinned/lock" bash -c '! bash "$0" deploy 2.1.358 "$1" <"$2" 2>/dev/null' \
