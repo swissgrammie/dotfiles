@@ -103,7 +103,7 @@ The native link and binary from before the current managed deployment are kept, 
 Before a deploy, on the host, record what the launcher is, without printing a script's contents, and the PID and start time of each of your running Claude processes, without their arguments:
 
 ```sh
-readlink ~/.local/bin/claude || { stat -c %F ~/.local/bin/claude; sha256sum ~/.local/bin/claude; }
+l=~/.local/bin/claude; if [ -L $l ]; then readlink $l; elif [ -f $l ]; then sha256sum $l; else stat -c %F $l; fi
 ```
 
 ```sh
@@ -117,7 +117,12 @@ If the deploy fails or its SSH result is lost, read the launcher again before do
 Run the rollback only when a later check fails (version, processes, or the models the account lists and answers with) and all of these hold:
 
 - The record was a native link.
-- The launcher is now the managed one for the new release: `grep -q 'Managed by deploy-claude-smoke' ~/.local/bin/claude && tail -n 1 ~/.local/bin/claude` names it.
+- The launcher is now exactly the managed one for the new release, which this prints `managed` for, with the release from `pkgs/claude-code/manifest.nix` as `v`:
+
+  ```sh
+  l=~/.local/bin/claude v=2.1.358; [ -f $l ] && [ ! -L $l ] && printf '#!/bin/sh\n# Managed by deploy-claude-smoke in dotfiles.\nexport DISABLE_AUTOUPDATER=1\nexec "%s" "$@"\n' $HOME/.local/share/claude-pinned/$v/claude | cmp -s - $l && echo managed
+  ```
+
 - `readlink ~/.local/share/claude-pinned/previous` ends in the recorded link's release.
 
 Anything else is someone's or the native updater's change: leave it and report it.

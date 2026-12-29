@@ -26,29 +26,39 @@ runs() {
   reported=$(version_of "$1") && [[ $reported == "$2 (Claude Code)" ]]
 }
 
+# Whether the launcher is still what the record $1 holds: a link's target, or a file's bytes.
+launcher_is() {
+  if [[ -L $1 ]]; then
+    [[ $(readlink "$launcher") == "$(readlink "$1")" ]]
+  else
+    [[ -f $launcher && ! -L $launcher ]] && cmp -s "$launcher" "$1"
+  fi
+}
+
 cleanup() {
   if [[ $swapped ]]; then
-    mv -T "$stage/before" "$launcher"
-    echo "restored the launcher that was there before" >&2
+    if launcher_is "$stage/after"; then
+      mv -T "$stage/before" "$launcher"
+      echo "restored the launcher that was there before" >&2
+    else
+      echo "the launcher changed after the switch; left as it is" >&2
+    fi
   fi
   rm -rf ${stage:+"$stage"} ${partial:+"$partial"}
 }
 
 # The one record of what a switch replaces; its backup and its restore both come from it.
 snapshot_launcher() {
+  local refusal="unexpected launcher at $launcher; launcher unchanged"
+  # Anything else at the launcher path was put there by someone and is not ours to
+  # replace. The type comes first: reading a pipe would block while holding the lock.
+  [[ -L $launcher || -f $launcher ]] || fail "$refusal"
   cp -P "$launcher" "$stage/before"
-  # Anything else at the launcher path was put there by someone and is not ours to replace.
-  [[ $(readlink "$stage/before") == "$HOME"/.local/share/claude/versions/* ]] ||
-    grep -qxF "$marker" "$stage/before" ||
-    fail "unexpected launcher at $launcher; launcher unchanged"
-}
-
-unmoved() {
   if [[ -L $stage/before ]]; then
-    [[ $(readlink "$launcher") == "$(readlink "$stage/before")" ]]
+    [[ $(readlink "$stage/before") == "$HOME"/.local/share/claude/versions/* ]]
   else
-    [[ ! -L $launcher ]] && cmp -s "$launcher" "$stage/before"
-  fi
+    grep -qxF "$marker" "$stage/before"
+  fi || fail "$refusal"
 }
 
 # The backup's name is its release, so one rename publishes link and binary together.
@@ -64,8 +74,9 @@ save_backup() {
 # Renames $stage/next over the launcher only if it runs release $1, before and after.
 switch_launcher() {
   runs "$stage/next" "$1" || fail "release $1 does not run; launcher unchanged"
-  unmoved || fail "the launcher changed during this run; left as it is"
   [[ $action != deploy || ! -L $stage/before ]] || save_backup
+  cp -P "$stage/next" "$stage/after"
+  launcher_is "$stage/before" || fail "the launcher changed during this run; left as it is"
   swapped=1
   mv -T "$stage/next" "$launcher"
   runs "$launcher" "$1" || fail "release $1 does not run from $launcher"
