@@ -1,4 +1,4 @@
-{ user, ... }:
+{ config, lib, pkgs, user, ... }:
 
 {
   # Determinate already manages the Nix daemon, so nix-darwin shouldn't.
@@ -53,7 +53,6 @@
     ];
     casks = [
       "wezterm"
-      "claude-code"
       "claude"
       "1password"
       "google-chrome"
@@ -62,6 +61,16 @@
       "nikitabobko/tap/aerospace"
     ];
   };
+
+  # Run after nix-homebrew sets up the prefix but before Bundle's zap cleanup.
+  system.activationScripts.homebrew.text = lib.mkOrder 600 ''
+    brew=${lib.escapeShellArg "${config.homebrew.prefix}/bin/brew"}
+    if [ -x "$brew" ]; then
+      /usr/bin/sudo --user=${lib.escapeShellArg config.homebrew.user} --set-home \
+        /usr/bin/env HOMEBREW_NO_AUTO_UPDATE=1 \
+        ${pkgs.bash}/bin/bash ${./pkgs/claude-code/remove-old-casks.sh} "$brew"
+    fi
+  '';
 
   # sketchybar is a CLI daemon (not a login item like aerospace), so it needs
   # its own launchd agent to start at login and stay running.

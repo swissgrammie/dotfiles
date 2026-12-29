@@ -22,7 +22,7 @@ Running the switch builds:
 - Editor (Neovim config with the rose-pine moon theme)
 - Terminal (WezTerm config with the rose-pine moon theme)
 - Status bar (sketchybar)
-- Agent configs (Claude, Codex, opencode all share one AGENTS.md), the Claude hook script and the npm tools the hooks call
+- Claude Code and shared agent configs (Claude, Codex, opencode), the Claude hook script and the npm tools the hooks call
 - Java: SDKMAN with Azul Zulu JDK 21 as the default
 - Restart settings (both Macs): restart after a power cut or freeze, never sleep, and log in automatically
 - Docker (both Macs): the Docker engine runs in a Colima VM that starts at login, with the `docker` and `docker compose` commands
@@ -86,6 +86,8 @@ Sign in once with `hey auth login`: it opens the browser and keeps the sign-in i
 On both hosts, a user launch agent also starts Tailscale’s lightweight tray at graphical login. If the macOS menu bar is hidden, reveal it to see the icon.
 The tray talks to the same `tailscaled` socket as the CLI; it does not install the standalone Tailscale app, start another VPN, or change daemon permissions.
 Tailscale does not officially support this tray on macOS, so features such as desktop notifications may be missing.
+
+Both Macs get Claude Code from Nix. To update it, use the version and macOS checksums from Anthropic's release manifest in `pkgs/claude-code/default.nix`. The first rebuild removes any old Claude Code Homebrew cask without zapping its settings. The separate Claude desktop app stays in Homebrew.
 
 On both hosts, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
 Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
@@ -211,7 +213,7 @@ If you don't use it, just remove it from `brews` in your copy.
 - `configuration.nix` - system-level config shared by every host: macOS defaults, Homebrew.
 - `hosts/` - `mini.nix` holds the power, login and package settings both Macs share; `gitlab-runner.nix` adds the GitLab Runner and host name for `mac-mini-m1`; `syncthing.nix` adds Syncthing for `Grahams-big-Mini`.
 - `docker.nix` - Docker through Colima, which `flake.nix` adds to both hosts.
-- `pkgs/` - packages nixpkgs does not have, built from their published releases: `dsh`, and `hey-cli` for both hosts.
+- `pkgs/` - local packages and version overrides, including pinned releases of Claude Code, `dsh`, and `hey-cli`.
 - `home.nix` - user-level config: shell, packages, prompt, and the symlinks described below.
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.
