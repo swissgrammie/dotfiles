@@ -14,7 +14,9 @@ fail() { echo "claude-smoke $action: $*" >&2; exit 1; }
 version_of() {
   local config status=0
   config=$(mktemp -d) || return
-  HOME=$config CLAUDE_CONFIG_DIR=$config DISABLE_AUTOUPDATER=1 "$1" --version </dev/null || status=$?
+  # Closing fd 9 keeps the lock from outliving this script in anything the client starts.
+  HOME=$config CLAUDE_CONFIG_DIR=$config DISABLE_AUTOUPDATER=1 \
+    timeout -k 5 "${CLAUDE_PROBE_SECONDS:-60}" "$1" --version </dev/null 9>&- || status=$?
   rm -rf "$config"
   return "$status"
 }
@@ -55,12 +57,16 @@ trap cleanup EXIT
 stage=$(mktemp -d "$launcher.XXXXXX")
 
 if [[ $action == rollback ]]; then
-  [[ -L $root/previous ]] || fail "no earlier launcher was saved"
-  target=$(readlink "$root/previous")
+  saved=$(readlink "$root/previous") || fail "no earlier launcher was saved"
+  release=${saved##*/}
+  target=$HOME/.local/share/claude/versions/$release
   # Claude Code prunes old versions, so the hard link restores a removed one.
-  [[ -e $target ]] || ln "$root/previous-binary" "$target"
-  cp -P "$root/previous" "$stage/next"
-  switch_launcher "${target##*/}"
+  if [[ ! -e $target ]]; then
+    runs "$root/$saved" "$release" || fail "the saved release $release does not run; launcher unchanged"
+    ln "$root/$saved" "$target"
+  fi
+  ln -s "$target" "$stage/next"
+  switch_launcher "$release"
   echo "restored $launcher -> $target"
   exit
 fi
@@ -79,8 +85,12 @@ fi
 runs "$pinned" "$version" || fail "release $version does not run; launcher unchanged"
 
 if [[ -L $launcher ]]; then
-  ln -f "$(readlink -f "$launcher")" "$root/previous-binary"
-  cp -P "$launcher" "$stage/previous"
+  # The backup's name is its release, so one rename publishes link and binary together.
+  target=$(readlink "$launcher")
+  release=${target##*/}
+  mkdir -p "$root/saved"
+  ln -f "$target" "$root/saved/$release"
+  ln -s "saved/$release" "$stage/previous"
   mv -T "$stage/previous" "$root/previous"
 fi
 

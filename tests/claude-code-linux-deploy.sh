@@ -32,6 +32,14 @@ refuses deploy 2.1.358 "$broken_sum" <"$test_dir/new"
 refuses deploy 2.1.358 "$broken_sum" <"$test_dir/broken"
 [[ $(readlink "$launcher") == "$old" ]]
 
+# Answers the first two checks, then hangs once in place and leaves a child behind.
+printf '#!/bin/sh\nsleep 20 >/dev/null 2>&1 &\necho >>%q\n[ "$(wc -l <%q)" -lt 3 ] || sleep 20\necho "2.1.358 (Claude Code)"\n' \
+  "$test_dir/hangs" "$test_dir/hangs" >"$test_dir/wedged"
+wedged_sum=$(sha256sum "$test_dir/wedged" | cut -d' ' -f1)
+CLAUDE_PROBE_SECONDS=1 refuses deploy 2.1.358 "$wedged_sum" <"$test_dir/wedged"
+[[ $(readlink "$launcher") == "$old" ]]
+
+flock -n "$HOME/.local/share/claude-pinned/lock" true
 flock "$HOME/.local/share/claude-pinned/lock" bash -c '! bash "$0" deploy 2.1.358 "$1" <"$2" 2>/dev/null' \
   "$deploy" "$sum" "$test_dir/new"
 
@@ -53,8 +61,13 @@ bash "$deploy" rollback 2.1.358 "$sum" >/dev/null
 [[ $(readlink "$launcher") == "$old" && $("$launcher") == "2.1.333 (Claude Code)" ]]
 
 bash "$deploy" deploy 2.1.358 "$sum" <"$test_dir/new" >/dev/null
-printf '#!/bin/sh\nexit 1\n' >"$old"
+printf '#!/bin/sh\n[ "$0" != %q ] || touch %q\nexit 1\n' "$launcher" "$test_dir/went_live" >"$old"
 refuses rollback 2.1.358 "$sum"
+[[ ! -e $test_dir/went_live ]]
+# The saved binary is now broken too, so it must not be put back either.
+rm "$old"
+refuses rollback 2.1.358 "$sum"
+[[ ! -e $old ]]
 [[ $("$launcher") == "2.1.358 (Claude Code)"* ]]
 
 printf '#!/bin/sh\necho custom\n' >"$test_dir/custom"

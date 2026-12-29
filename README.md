@@ -100,8 +100,18 @@ It puts the binary in `~/.local/share/claude-pinned/` and replaces only `~/.loca
 Claude Code already running keeps running; new launches use the pinned release.
 The native link and binary from before the current managed deployment are kept, and a rollback checks that they run before and after switching back.
 
-Around a deploy, list the running Claude processes with their start times (`ps -eo pid,lstart,cmd | grep claude`) before and after.
-If any check afterwards fails (version, processes, or the models the account lists and answers with), run the rollback, confirm `~/.local/bin/claude --version` shows the earlier release, and stop no process.
+Before a deploy, on the host, record the launcher (`readlink ~/.local/bin/claude || cat ~/.local/bin/claude`) and the PID and start time of each of your running Claude processes, without their arguments:
+
+```sh
+for p in /proc/[0-9]*; do case $(readlink "$p/exe" 2>/dev/null) in */claude/versions/*|*/claude-pinned/*|*/claude-code/bin/*) ps -o pid=,lstart= -p "${p#/proc/}";; esac; done
+```
+
+Take both again afterwards.
+A process is shown to have survived only by the same PID and start time, or by separate confirmation that it finished normally; one that disappeared for an unknown reason is unproven.
+
+If the deploy fails or its SSH result is lost, read the launcher again before doing anything else; if it still matches the record, leave it alone.
+Run the rollback only when the launcher did change from the recorded link and a later check fails (version, processes, or the models the account lists and answers with).
+Then confirm that `readlink ~/.local/bin/claude` matches the record and `~/.local/bin/claude --version` shows that release, and stop no process.
 
 On both hosts, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
 Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
