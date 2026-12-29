@@ -87,7 +87,18 @@ On both hosts, a user launch agent also starts Tailscale’s lightweight tray at
 The tray talks to the same `tailscaled` socket as the CLI; it does not install the standalone Tailscale app, start another VPN, or change daemon permissions.
 Tailscale does not officially support this tray on macOS, so features such as desktop notifications may be missing.
 
-Both Macs get Claude Code from Nix. To update it, use the version and macOS checksums from Anthropic's release manifest in `pkgs/claude-code/default.nix`. The first rebuild removes any old Claude Code Homebrew cask without zapping its settings. The separate Claude desktop app stays in Homebrew.
+Both Macs get Claude Code from Nix. To update it, use the version and the macOS and Linux x64 checksums from Anthropic's release manifest in `pkgs/claude-code/manifest.nix`. The first rebuild removes any old Claude Code Homebrew cask without zapping its settings. The separate Claude desktop app stays in Homebrew.
+
+The Ubuntu host `heirloomx-smoke-2` has no Nix, so a Mac pushes the same pinned release to it over SSH, with no administrator rights and no restart:
+
+```sh
+nix run .#deploy-claude-smoke              # stage, check and switch
+nix run .#deploy-claude-smoke -- rollback  # back to the launcher it replaced
+```
+
+It puts the binary in `~/.local/share/claude-pinned/` and replaces only `~/.local/bin/claude` with a script that runs it with background updates off.
+Claude Code already running keeps running; new launches use the pinned release.
+The replaced link and binary are kept for the rollback.
 
 On both hosts, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
 Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
