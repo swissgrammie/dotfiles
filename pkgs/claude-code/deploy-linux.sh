@@ -7,60 +7,84 @@ launcher=$HOME/.local/bin/claude
 root=$HOME/.local/share/claude-pinned
 pinned=$root/$version/claude
 marker='# Managed by deploy-claude-smoke in dotfiles.'
+stage='' partial='' swapped=''
 
-fail() { echo "deploy-claude-smoke: $*" >&2; exit 1; }
+fail() { echo "claude-smoke $action: $*" >&2; exit 1; }
 
 version_of() {
   local config status=0
-  config=$(mktemp -d)
+  config=$(mktemp -d) || return
   HOME=$config CLAUDE_CONFIG_DIR=$config DISABLE_AUTOUPDATER=1 "$1" --version </dev/null || status=$?
   rm -rf "$config"
   return "$status"
 }
+
+runs() {
+  local reported
+  reported=$(version_of "$1") && [[ $reported == "$2 (Claude Code)" ]]
+}
+
+cleanup() {
+  if [[ $swapped ]]; then
+    mv -T "$stage/before" "$launcher"
+    echo "restored the launcher that was there before" >&2
+  fi
+  rm -rf ${stage:+"$stage"} ${partial:+"$partial"}
+}
+
+# Renames $stage/next over the launcher only if it runs release $1, before and after.
+switch_launcher() {
+  runs "$stage/next" "$1" || fail "release $1 does not run; launcher unchanged"
+  cp -P "$launcher" "$stage/before"
+  swapped=1
+  mv -T "$stage/next" "$launcher"
+  runs "$launcher" "$1" || fail "release $1 does not run from $launcher"
+  swapped=''
+}
+
+mkdir -p "$root"
+exec 9>"$root/lock"
+flock -n 9 || fail "another deploy or rollback is running; nothing changed"
 
 # Anything else at the launcher path was put there by someone and is not ours to replace.
 [[ $(readlink "$launcher") == "$HOME"/.local/share/claude/versions/* ]] ||
   grep -qxF "$marker" "$launcher" ||
   fail "unexpected launcher at $launcher; nothing changed"
 
-mkdir -p "$root/$version"
+trap cleanup EXIT
+stage=$(mktemp -d "$launcher.XXXXXX")
 
 if [[ $action == rollback ]]; then
   [[ -L $root/previous ]] || fail "no earlier launcher was saved"
   target=$(readlink "$root/previous")
   # Claude Code prunes old versions, so the hard link restores a removed one.
   [[ -e $target ]] || ln "$root/previous-binary" "$target"
-  cp -P "$root/previous" "$launcher.new"
-  mv -T "$launcher.new" "$launcher"
+  cp -P "$root/previous" "$stage/next"
+  switch_launcher "${target##*/}"
   echo "restored $launcher -> $target"
-  version_of "$launcher"
   exit
 fi
 
+mkdir -p "$root/$version"
 if [[ -x $pinned ]] && echo "$sha256  $pinned" | sha256sum --status -c; then
   cat >/dev/null
 else
   (($(df -Pk "$root" | awk 'NR == 2 { print $4 }') > 1048576)) || fail "less than 1 GiB free"
-  cat >"$pinned.new"
-  echo "$sha256  $pinned.new" | sha256sum --status -c || fail "checksum mismatch; nothing changed"
-  chmod 755 "$pinned.new"
-  mv -T "$pinned.new" "$pinned"
+  partial=$(mktemp "$pinned.XXXXXX")
+  cat >"$partial"
+  echo "$sha256  $partial" | sha256sum --status -c || fail "checksum mismatch; launcher unchanged"
+  chmod 755 "$partial"
+  mv -T "$partial" "$pinned"
 fi
-
-reported=$(version_of "$pinned") || fail "the new binary does not run; nothing changed"
-[[ $reported == "$version (Claude Code)" ]] || fail "expected $version, got $reported; nothing changed"
+runs "$pinned" "$version" || fail "release $version does not run; launcher unchanged"
 
 if [[ -L $launcher ]]; then
   ln -f "$(readlink -f "$launcher")" "$root/previous-binary"
-  cp -P --remove-destination "$launcher" "$root/previous"
+  cp -P "$launcher" "$stage/previous"
+  mv -T "$stage/previous" "$root/previous"
 fi
 
-printf '#!/bin/sh\n%s\nexport DISABLE_AUTOUPDATER=1\nexec "%s" "$@"\n' "$marker" "$pinned" >"$launcher.new"
-chmod 755 "$launcher.new"
-cp -P --remove-destination "$launcher" "$root/before-swap"
-trap 'mv -T "$root/before-swap" "$launcher"; echo "restored the launcher that was there before" >&2' EXIT
-mv -T "$launcher.new" "$launcher"
-[[ $(version_of "$launcher") == "$version (Claude Code)" ]] || fail "the new launcher does not run"
-trap - EXIT
-rm "$root/before-swap"
+printf '#!/bin/sh\n%s\nexport DISABLE_AUTOUPDATER=1\nexec "%s" "$@"\n' "$marker" "$pinned" >"$stage/next"
+chmod 755 "$stage/next"
+switch_launcher "$version"
 echo "$launcher now runs $version"

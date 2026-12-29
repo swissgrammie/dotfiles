@@ -72,10 +72,15 @@
 
       # heirloomx-smoke-2 runs Ubuntu without Nix, so a Mac builds and pushes
       # its pinned Claude Code over SSH.
-      apps.${system}.deploy-claude-smoke = {
-        type = "app";
-        program = nixpkgs.lib.getExe (nixpkgs.legacyPackages.${system}.callPackage ./pkgs/claude-code/deploy-linux.nix { });
-        meta.description = "Deploy or roll back the pinned Claude Code on heirloomx-smoke-2";
-      };
+      apps.${system} = nixpkgs.lib.listToAttrs (map
+        (action: {
+          name = "${action}-claude-smoke";
+          value = {
+            type = "app";
+            program = nixpkgs.lib.getExe (nixpkgs.legacyPackages.${system}.callPackage ./pkgs/claude-code/deploy-linux.nix { inherit action; });
+            meta.description = "${action} the pinned Claude Code on heirloomx-smoke-2";
+          };
+        })
+        [ "deploy" "rollback" ]);
     };
 }

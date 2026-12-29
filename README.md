@@ -92,13 +92,16 @@ Both Macs get Claude Code from Nix. To update it, use the version and the macOS 
 The Ubuntu host `heirloomx-smoke-2` has no Nix, so a Mac pushes the same pinned release to it over SSH, with no administrator rights and no restart:
 
 ```sh
-nix run .#deploy-claude-smoke              # stage, check and switch
-nix run .#deploy-claude-smoke -- rollback  # back to the link from before the first deploy
+nix run .#deploy-claude-smoke    # stage, check and switch
+nix run .#rollback-claude-smoke  # back to the link from before this deployment
 ```
 
 It puts the binary in `~/.local/share/claude-pinned/` and replaces only `~/.local/bin/claude` with a script that runs it with background updates off.
 Claude Code already running keeps running; new launches use the pinned release.
-The link and binary from before the first deploy are kept for the rollback.
+The native link and binary from before the current managed deployment are kept, and a rollback checks that they run before and after switching back.
+
+Around a deploy, list the running Claude processes with their start times (`ps -eo pid,lstart,cmd | grep claude`) before and after.
+If any check afterwards fails (version, processes, or the models the account lists and answers with), run the rollback, confirm `~/.local/bin/claude --version` shows the earlier release, and stop no process.
 
 On both hosts, every rebuild also makes sure Claude Code knows Atlassian's [remote Trello MCP server](https://www.atlassian.com/platform/remote-mcp-server) (`https://mcp.trello.com/v1`) as the user-scope server `trello`.
 Claude Code rewrites `~/.claude.json` itself, so the entry cannot be a symlink: a home-manager activation step in `hosts/mini.nix` adds it with `claude mcp add-json` when it is missing or differs, and otherwise leaves it alone.
