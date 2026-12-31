@@ -28,6 +28,7 @@ in
     home.packages = [
       (pkgs.callPackage ../pkgs/hey-cli { })
       pkgs.awscli2
+      pkgs.glab
       pkgs.dotnet-sdk_10
       # GnuCOBOL 3.2 uses C17's unprototyped function pointers; Clang defaults to C23.
       (pkgs.gnucobol.overrideAttrs (old: {
