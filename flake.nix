@@ -38,9 +38,9 @@
       # Each host is the common configuration.nix and home.nix plus the one
       # module under hosts/ that holds what differs between the Macs, and any
       # optional feature modules (like docker.nix) that host takes.
-      mkHost = hostModules: nix-darwin.lib.darwinSystem {
+      mkHost = hostName: hostModules: nix-darwin.lib.darwinSystem {
         specialArgs = {
-          inherit user pkgs-unstable;
+          inherit user pkgs-unstable hostName;
           jjhouse = jjhouse.packages.${system}.default;
         };
         modules = [
@@ -66,9 +66,9 @@
       # right one by themselves and no one types a host name.
       # The new Mac mini (M5 Pro): Docker through Colima and the Heirloom tools,
       # plus Syncthing for the logbook trial.
-      darwinConfigurations."Grahams-big-Mini" = mkHost [ ./hosts/mini.nix ./hosts/syncthing.nix ./docker.nix ];
+      darwinConfigurations."Grahams-big-Mini" = mkHost "Grahams-big-Mini" [ ./hosts/mini.nix ./hosts/syncthing.nix ./docker.nix ];
       # The original Mac mini (M1): the same, plus the GitLab runner.
-      darwinConfigurations."mac-mini-m1" = mkHost [ ./hosts/mini.nix ./hosts/gitlab-runner.nix ./docker.nix ];
+      darwinConfigurations."mac-mini-m1" = mkHost "mac-mini-m1" [ ./hosts/mini.nix ./hosts/gitlab-runner.nix ./docker.nix ];
 
       # heirloomx-smoke-2 runs Ubuntu without Nix, so a Mac builds and pushes
       # its pinned Claude Code over SSH.
