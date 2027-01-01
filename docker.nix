@@ -1,4 +1,4 @@
-{ user, pkgs, ... }:
+{ user, pkgs, lib, hostName, ... }:
 
 # Docker, for hosts whose databases run in containers rather than as native
 # installs. Colima runs the Docker engine in a Linux VM and a home-manager
@@ -7,6 +7,18 @@
 # on macOS it always runs in a VM; Colima is the one nixpkgs and home-manager
 # can declare without a GUI app (README, "Hosts", says more).
 {
+  imports = lib.optional (hostName == "Grahams-big-Mini") ({ user, ... }: {
+    home-manager.users.${user} = { lib, ... }: {
+      home.activation.createTrainingBookDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        d=/Users/Shared/private-training-book
+        if [ ! -d "$d" ]; then
+          run mkdir -m 0700 "$d"
+        fi
+        run chmod 0700 "$d"
+      '';
+    };
+  });
+
   home-manager.users.${user} = {
     services.colima = {
       enable = true;
@@ -104,7 +116,11 @@
           sshConfig = true;
           sshPort = 0;
           # An empty list makes Colima mount the entire home directory writable.
-          mounts = [ { location = "~"; writable = false; } ];
+          mounts = [
+            { location = "~"; writable = false; }
+          ] ++ lib.optionals (hostName == "Grahams-big-Mini") [
+            { location = "/Users/Shared/private-training-book"; writable = true; }
+          ];
           diskImage = "";
           rootDisk = 20;
           env = { };
